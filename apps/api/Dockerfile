@@ -2,12 +2,13 @@
 # API + worker image. Build context = repository root:
 #   docker build -f apps/api/Dockerfile -t pnpb-api:<tag> .
 
-FROM node:24-trixie-slim AS base
-ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+FROM node:26-trixie-slim AS base
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates openssl \
- && rm -rf /var/lib/apt/lists/* \
- && corepack enable
+ && rm -rf /var/lib/apt/lists/*
+# Node 25+ no longer ships corepack; pnpm version must match package.json "packageManager".
+RUN npm install -g pnpm@12.26.0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
@@ -23,7 +24,7 @@ RUN pnpm --filter @pnpb/api build
 FROM base AS prod-deps
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --prod --filter "@pnpb/api"
 
-FROM node:24-trixie-slim AS runtime
+FROM node:26-trixie-slim AS runtime
 # postgresql-client (v17, matches the postgres:17 server) is used by the worker for backups.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates openssl postgresql-client \

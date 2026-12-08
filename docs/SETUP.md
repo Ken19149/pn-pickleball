@@ -85,7 +85,7 @@ Dashboard → **Workers & Pages → Create → Pages → Connect to Git** → se
 | Build command | `bash scripts/build-web.sh` |
 | Build output directory | `apps/web/dist` |
 | Root directory | *(empty)* |
-| Environment variables (Production **and** Preview) | `NODE_VERSION` = `24`, `SKIP_DEPENDENCY_INSTALL` = `1` |
+| Environment variables (Production **and** Preview) | `NODE_VERSION` = `26`, `SKIP_DEPENDENCY_INSTALL` = `1` |
 
 Then **Custom domains**:
 1. Add `pnpickleballclub.com` (production).

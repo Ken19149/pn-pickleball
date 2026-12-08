@@ -3,9 +3,9 @@
 # pinned in package.json, then builds only the web app and what it depends on.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 mkdir -p "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
-command -v pnpm >/dev/null || corepack enable --install-directory "$HOME/.local/bin" pnpm
+PNPM_VERSION=$(node -p "require('./package.json').packageManager.split('@')[1]")
+[[ "$(pnpm -v 2>/dev/null)" == "$PNPM_VERSION" ]] || npm install -g --prefix "$HOME/.local" "pnpm@$PNPM_VERSION"
 pnpm install --frozen-lockfile --filter "@pnpb/web..."
 pnpm --filter @pnpb/web build

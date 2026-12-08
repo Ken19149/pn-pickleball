@@ -88,7 +88,7 @@ Notes
 | Layer | Choice | Why |
 |---|---|---|
 | Web | React + Vite + TanStack Router/Query + Tailwind | Static build → free CDN hosting; mobile-first |
-| API | Node 24 + Hono + Prisma + PostgreSQL 17 | Familiar (Postgres/Prisma); Hono gives a typed client for the web app |
+| API | Node 26 (LTS until Apr 2029) + Hono + Prisma + PostgreSQL 17 | Familiar (Postgres/Prisma); Hono gives a typed client for the web app |
 | Auth | Better Auth | Email, LINE, Facebook, TOTP 2FA, sessions in one library |
 | Jobs | `worker` container (same image as API) | Expire unpaid holds, reminders, backups |
 | Payments | Stripe PromptPay (behind a provider interface) | Can swap to Opn/Omise if Stripe TH is not possible |
