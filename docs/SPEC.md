@@ -47,9 +47,9 @@ Google, etc.).
 
 | URL | What | Hosted on |
 |---|---|---|
-| `pnpickleballclub.com` | Production web app (customer + staff + admin UI) | Cloudflare Pages (`main` branch) |
+| `pnpickleballclub.com` | Production web app (customer + staff + admin UI) | Cloudflare Workers, static files (`main` branch) |
 | `api.pnpickleballclub.com` | Production API | Proxmox VM via Cloudflare Tunnel |
-| `staging.pnpickleballclub.com` | Staging web app | Cloudflare Pages (`staging` branch) |
+| `staging.pnpickleballclub.com` | Staging web app | Cloudflare Workers, static files (`staging` branch) |
 | `api-staging.pnpickleballclub.com` | Staging API (own database) | Proxmox VM via Cloudflare Tunnel |
 
 Notes
@@ -68,7 +68,7 @@ Notes
  Customer phone (LINE in-app browser / any browser)
         │  static files (HTML/JS/CSS) from the nearest Cloudflare edge (Bangkok)
         ▼
- Cloudflare Pages ── pnpickleballclub.com
+ Cloudflare Workers (static) ── pnpickleballclub.com
         │  fetch() JSON API calls, cookie session
         ▼
  Cloudflare Tunnel ── api.pnpickleballclub.com

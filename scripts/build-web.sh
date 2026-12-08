@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cloudflare Pages build command (see docs/SETUP.md). Installs the pnpm version
+# Cloudflare Workers build command (see docs/SETUP.md). Installs the pnpm version
 # pinned in package.json, then builds only the web app and what it depends on.
 set -euo pipefail
 cd "$(dirname "$0")/.."

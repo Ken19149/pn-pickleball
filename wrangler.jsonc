@@ -1,0 +1,17 @@
+// Cloudflare Workers config for the web app (static files only, no server code).
+// Two Workers are built from this repo (see docs/SETUP.md §3):
+//   pn-pickleball          ← main     → pnpickleballclub.com        (npx wrangler@4 deploy)
+//   pn-pickleball-staging  ← staging  → staging.pnpickleballclub.com (npx wrangler@4 deploy --env staging)
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "pn-pickleball",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    // Unknown paths (e.g. /book, /admin) serve index.html; the React app does the routing.
+    "not_found_handling": "single-page-application"
+  },
+  "env": {
+    "staging": {}
+  }
+}

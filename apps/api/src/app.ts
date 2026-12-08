@@ -5,10 +5,10 @@ import { secureHeaders } from 'hono/secure-headers'
 import { prisma } from './db.ts'
 import { env, webOrigins } from './env.ts'
 
-/** Staging also accepts Cloudflare Pages preview URLs (https://<hash>.<project>.pages.dev). */
+/** Staging also accepts Cloudflare Workers URLs (https://<worker>.<account>.workers.dev). */
 function isAllowedOrigin(origin: string): boolean {
   if (webOrigins.includes(origin)) return true
-  return env.PNPB_ENV === 'staging' && /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.pages\.dev$/.test(origin)
+  return env.PNPB_ENV === 'staging' && /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(origin)
 }
 
 export const app = new Hono()

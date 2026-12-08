@@ -4,7 +4,7 @@
 
 | Piece | Where | How it updates |
 |---|---|---|
-| Web app (`apps/web`) | Cloudflare Pages | Automatically on every push (`main` → production, `staging` → staging) |
+| Web app (`apps/web`) | Cloudflare Workers (static files) | Automatically on every push (`main` → production, `staging` → staging) |
 | API + worker + database | Proxmox VM, Docker | `./pnpb deploy <env>` on the VM |
 | Tunnel connector | Proxmox VM, Docker | `./pnpb edge up` |
 
@@ -72,28 +72,40 @@ token and offers to disable it after the Docker connector is running.
 
 ---
 
-## 3. Cloudflare Pages (web app)
+## 3. Cloudflare Workers (web app)
 
-Dashboard → **Workers & Pages → Create → Pages → Connect to Git** → select
-`Ken19149/pn-pickleball`.
+The web app is plain static files served by Cloudflare Workers (`wrangler.jsonc`).
+No server code runs there. Two Workers are built from this one repo:
 
-| Setting | Value |
+| Worker | Branch | Domain | Deploy command |
+|---|---|---|---|
+| `pn-pickleball` | `main` | pnpickleballclub.com | `npx wrangler@4 deploy` |
+| `pn-pickleball-staging` | `staging` | staging.pnpickleballclub.com | `npx wrangler@4 deploy --env staging` |
+
+For **each** Worker: Dashboard → **Workers & Pages → Create → Import a repository** →
+`Ken19149/pn-pickleball`:
+
+| Field | Value |
 |---|---|
-| Project name | `pn-pickleball` |
-| Production branch | `main` |
-| Framework preset | None |
+| Project name | `pn-pickleball` / `pn-pickleball-staging` (must match the table) |
 | Build command | `bash scripts/build-web.sh` |
-| Build output directory | `apps/web/dist` |
-| Root directory | *(empty)* |
-| Environment variables (Production **and** Preview) | `NODE_VERSION` = `26`, `SKIP_DEPENDENCY_INSTALL` = `1` |
+| Deploy command | see table above |
+| Non-production branch deploy command | *(leave as is)* |
+| Enable preview builds | **off** (staging has its own Worker) |
+| Protect with Cloudflare Access | off (can turn on for staging later) |
+| Advanced → Path | `/` |
+| Advanced → API token | Create new token (default) |
+| Advanced → Variables | `SKIP_DEPENDENCY_INSTALL` = `1` |
 
-Then **Custom domains**:
-1. Add `pnpickleballclub.com` (production).
-2. Add `staging.pnpickleballclub.com`, then in **DNS** change its CNAME target to
-   `staging.pn-pickleball.pages.dev` (the alias of the `staging` branch).
+After creating each Worker:
+1. **Settings → Build → Branch control** → production branch = `main` (prod) or
+   `staging` (staging). Re-run the build if the first one used the wrong branch.
+2. **Settings → Domains & Routes → Add → Custom domain** → `pnpickleballclub.com`
+   (prod) or `staging.pnpickleballclub.com` (staging). Cloudflare creates the DNS record.
 
-The web app picks its API from its own hostname (`packages/shared/src/config.ts`), so no
-API URL needs to be configured in Pages.
+Node 26 comes from `.node-version`; `scripts/build-web.sh` installs the pnpm version from
+`package.json`. The web app picks its API from its own hostname
+(`packages/shared/src/config.ts`), so no API URL needs configuring.
 
 Optional: protect `staging.pnpickleballclub.com` with **Zero Trust → Access** so only
 you and your dad can open it.

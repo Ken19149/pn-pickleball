@@ -7,7 +7,7 @@ PromptPay payments, Thai / English / Chinese.
 - **Install & operate:** [docs/SETUP.md](docs/SETUP.md)
 
 ```
-apps/web         React (Vite) web app → Cloudflare Pages
+apps/web         React (Vite) web app → Cloudflare Workers (static files)
 apps/api         Hono API + worker, Prisma/PostgreSQL → Docker on the VM
 packages/shared  Code shared by both (roles, texts, config)
 infra/           Docker Compose files

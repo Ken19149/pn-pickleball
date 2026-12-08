@@ -14,7 +14,7 @@ export const URLS = {
 /** Which environment a web hostname belongs to. */
 export function environmentForHost(hostname: string): Environment {
   if (hostname === DOMAIN || hostname === `www.${DOMAIN}`) return 'prod'
-  if (hostname === `staging.${DOMAIN}` || hostname.endsWith('.pages.dev')) return 'staging'
+  if (hostname === `staging.${DOMAIN}` || hostname.endsWith('.workers.dev')) return 'staging'
   return 'dev'
 }
 
