@@ -1,0 +1,20 @@
+# Shared by all environments: the Cloudflare Tunnel connector.
+# Public hostnames are configured in the Cloudflare dashboard (see docs/SETUP.md).
+name: pnpb-edge
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in envs/edge.env}
+    networks: [edge]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  edge:
+    external: true
+    name: pnpb-edge

@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# pnpb — run the PN Pickleball stacks on this server.
+#
+#   ./pnpb deploy <prod|staging> [git-ref]   build + migrate + start, auto-rollback if unhealthy
+#   ./pnpb rollback <prod|staging>           switch back to the previous version
+#   ./pnpb status                            versions and container health
+#   ./pnpb logs <env> [service]              follow logs (api, worker, db)
+#   ./pnpb backup <env>                      database backup now
+#   ./pnpb backups <env>                     list backups
+#   ./pnpb restore <env> <file>              restore a backup (takes a safety backup first)
+#   ./pnpb psql <env>                        database shell
+#   ./pnpb edge <up|down|logs|restart>       Cloudflare Tunnel connector
+#   ./pnpb update                            git pull this checkout (scripts/infra)
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+DEPLOY_DIR="$ROOT/.deploy"
+DATA_DIR="$ROOT/data"
+KEEP_IMAGES=5
+
+red() { printf '\033[1;31m%s\033[0m\n' "$*" >&2; }
+grn() { printf '\033[1;32m%s\033[0m\n' "$*"; }
+say() { printf '\033[1;34m==> %s\033[0m\n' "$*"; }
+die() { red "error: $*"; exit 1; }
+
+# Use plain `docker` if this user may, else sudo (right after setup.sh, before re-login).
+if docker info >/dev/null 2>&1; then DOCKER=(docker); else DOCKER=(sudo docker); fi
+dk() { "${DOCKER[@]}" "$@"; }
+
+check_env() {
+  case "${1:-}" in prod | staging) ;; *) die "environment must be 'prod' or 'staging'" ;; esac
+  [[ -f "$ROOT/envs/$1.env" ]] || die "envs/$1.env missing — run ./setup.sh first"
+}
+branch_for() { [[ $1 == prod ]] && echo main || echo staging; }
+current_tag() { cat "$DEPLOY_DIR/$1/current" 2>/dev/null || true; }
+previous_tag() { cat "$DEPLOY_DIR/$1/previous" 2>/dev/null || true; }
+
+# compose <env> <image-tag> <args...> — uses the compose file saved with that version.
+compose() {
+  local env=$1 tag=$2
+  shift 2
+  [[ -n $tag ]] || die "$env has not been deployed yet — run ./pnpb deploy $env"
+  local file="$DEPLOY_DIR/$env/compose-$tag.yml" rt="$DEPLOY_DIR/$env/runtime-$tag.env"
+  [[ -f $file ]] || die "missing $file"
+  mkdir -p "$DATA_DIR/backups/$env"
+  printf 'IMAGE_TAG=%s\nPNPB_ENV_FILE=%s\nPNPB_BACKUP_DIR=%s\n' \
+    "$tag" "$ROOT/envs/$env.env" "$DATA_DIR/backups/$env" >"$rt"
+  dk compose -p "pnpb-$env" -f "$file" --env-file "$ROOT/envs/$env.env" --env-file "$rt" "$@"
+}
+compose_current() {
+  local env=$1
+  shift
+  compose "$env" "$(current_tag "$env")" "$@"
+}
+
+backup_db() { # backup_db <env> <tag> <kind>
+  local env=$1 tag=$2 kind=$3
+  local dir="$DATA_DIR/backups/$env"
+  local file="$dir/$env-$kind-$(date -u +%Y%m%d-%H%M%S).dump"
+  mkdir -p "$dir"
+  say "Backing up $env database → ${file#"$ROOT/"}"
+  if ! compose "$env" "$tag" exec -T db pg_dump -U pnpb -d pnpb --format=custom --no-owner >"$file"; then
+    rm -f "$file"
+    die "backup failed"
+  fi
+}
+
+ensure_network() {
+  dk network inspect pnpb-edge >/dev/null 2>&1 || dk network create pnpb-edge >/dev/null
+}
+
+prune_images() {
+  local keep=() t
+  for e in prod staging; do
+    t=$(current_tag $e) && [[ -n $t ]] && keep+=("$t")
+    t=$(previous_tag $e) && [[ -n $t ]] && keep+=("$t")
+  done
+  dk image ls pnpb-api --format '{{.Tag}}' | tail -n +$((KEEP_IMAGES + 1)) | while read -r t; do
+    [[ " ${keep[*]} " == *" $t "* ]] || dk image rm "pnpb-api:$t" >/dev/null 2>&1 || true
+  done
+}
+
+cmd_deploy() {
+  local env=${1:-} ref=${2:-}
+  check_env "$env"
+  local branch
+  branch=$(branch_for "$env")
+  ensure_network
+
+  say "Fetching $branch"
+  git -C "$ROOT" fetch --quiet origin "$branch" || die "branch '$branch' not found on GitHub"
+  local sha
+  sha=$(git -C "$ROOT" rev-parse --short=12 "${ref:-origin/$branch}^{commit}")
+
+  local src="$DEPLOY_DIR/src"
+  if [[ -d $src ]]; then
+    git -C "$src" checkout --quiet --detach --force "$sha"
+    git -C "$src" clean -fdxq
+  else
+    mkdir -p "$DEPLOY_DIR"
+    git -C "$ROOT" worktree prune
+    git -C "$ROOT" worktree add --quiet --detach "$src" "$sha"
+  fi
+
+  if dk image inspect "pnpb-api:$sha" >/dev/null 2>&1; then
+    say "Image pnpb-api:$sha already built"
+  else
+    say "Building pnpb-api:$sha"
+    dk build --build-arg "APP_VERSION=$sha" -f "$src/apps/api/Dockerfile" -t "pnpb-api:$sha" "$src"
+  fi
+
+  mkdir -p "$DEPLOY_DIR/$env"
+  cp "$src/infra/compose.app.yml" "$DEPLOY_DIR/$env/compose-$sha.yml"
+  local prev
+  prev=$(current_tag "$env")
+
+  say "Starting $env database"
+  compose "$env" "$sha" up -d --wait db
+
+  [[ -n $prev ]] && backup_db "$env" "$sha" pre-deploy
+
+  say "Running database migrations"
+  if ! compose "$env" "$sha" run --rm --no-deps api node_modules/.bin/prisma migrate deploy; then
+    die "migration failed — still running the previous version ($prev). A backup was taken before migrating."
+  fi
+
+  say "Starting $env $sha"
+  if compose "$env" "$sha" up -d --remove-orphans --wait --wait-timeout 120; then
+    echo "$sha" >"$DEPLOY_DIR/$env/current"
+    [[ -n $prev && $prev != "$sha" ]] && echo "$prev" >"$DEPLOY_DIR/$env/previous"
+    prune_images
+    grn "✔ $env is running $sha"
+  else
+    red "✘ $env $sha did not become healthy"
+    compose "$env" "$sha" logs --tail 50 api worker || true
+    if [[ -n $prev ]]; then
+      say "Rolling back to $prev"
+      compose "$env" "$prev" up -d --remove-orphans --wait --wait-timeout 120
+      die "deploy failed; rolled back to $prev"
+    fi
+    die "deploy failed"
+  fi
+}
+
+cmd_rollback() {
+  local env=${1:-}
+  check_env "$env"
+  local cur prev
+  cur=$(current_tag "$env")
+  prev=$(previous_tag "$env")
+  [[ -n $prev ]] || die "no previous version recorded for $env"
+  say "Rolling $env back $cur → $prev"
+  compose "$env" "$prev" up -d --remove-orphans --wait --wait-timeout 120
+  echo "$prev" >"$DEPLOY_DIR/$env/current"
+  echo "$cur" >"$DEPLOY_DIR/$env/previous"
+  grn "✔ $env is running $prev (database migrations are not undone; backups are in data/backups/$env)"
+}
+
+cmd_status() {
+  for env in prod staging; do
+    local cur
+    cur=$(current_tag $env)
+    printf '\n\033[1m%s\033[0m  current=%s  previous=%s\n' "$env" "${cur:--}" "$(previous_tag $env)"
+    [[ -n $cur ]] && compose "$env" "$cur" ps --format 'table {{.Service}}\t{{.Status}}' || true
+  done
+  printf '\n\033[1medge\033[0m\n'
+  if [[ -f "$ROOT/envs/edge.env" ]]; then
+    edge_compose ps --format 'table {{.Service}}\t{{.Status}}' || true
+  else
+    echo "not set up"
+  fi
+}
+
+cmd_restore() {
+  local env=${1:-} file=${2:-}
+  check_env "$env"
+  [[ -f $file ]] || die "usage: ./pnpb restore <env> <backup-file>"
+  read -rp "Restore $env from $(basename "$file")? This replaces ALL current data. Type '$env' to confirm: " ok
+  [[ $ok == "$env" ]] || die "cancelled"
+  local tag
+  tag=$(current_tag "$env")
+  backup_db "$env" "$tag" pre-restore
+  compose "$env" "$tag" stop api worker
+  say "Restoring"
+  compose "$env" "$tag" exec -T db pg_restore -U pnpb -d pnpb --clean --if-exists --no-owner --single-transaction <"$file" \
+    || red "pg_restore reported errors (see above)"
+  compose "$env" "$tag" start api worker
+  grn "✔ restored; safety backup of the previous state is in data/backups/$env"
+}
+
+edge_compose() {
+  [[ -f "$ROOT/envs/edge.env" ]] || die "envs/edge.env missing — run ./setup.sh"
+  dk compose -f "$ROOT/infra/compose.edge.yml" --env-file "$ROOT/envs/edge.env" "$@"
+}
+
+cmd_edge() {
+  ensure_network
+  case "${1:-}" in
+    up) edge_compose up -d ;;
+    down) edge_compose down ;;
+    restart) edge_compose restart ;;
+    logs) edge_compose logs -f --tail 100 ;;
+    *) die "usage: ./pnpb edge <up|down|restart|logs>" ;;
+  esac
+}
+
+main() {
+  local cmd=${1:-help}
+  shift || true
+  case $cmd in
+    deploy) cmd_deploy "$@" ;;
+    rollback) cmd_rollback "$@" ;;
+    status) cmd_status ;;
+    logs) check_env "${1:-}" && compose_current "$1" logs -f --tail 200 "${@:2}" ;;
+    backup) check_env "${1:-}" && backup_db "$1" "$(current_tag "$1")" manual ;;
+    backups) check_env "${1:-}" && ls -lh "$DATA_DIR/backups/$1" ;;
+    restore) cmd_restore "$@" ;;
+    psql) check_env "${1:-}" && compose_current "$1" exec db psql -U pnpb pnpb ;;
+    edge) cmd_edge "$@" ;;
+    update) git -C "$ROOT" pull --ff-only ;;
+    *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  esac
+}
+main "$@"

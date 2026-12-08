@@ -1,0 +1,71 @@
+# One stack per environment (prod / staging). Do not run this directly — use ./pnpb,
+# which supplies IMAGE_TAG, PNPB_ENV_FILE and PNPB_BACKUP_DIR.
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: postgres:17-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pnpb
+      POSTGRES_USER: pnpb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    shm_size: 128mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pnpb -d pnpb"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+    logging: *logging
+
+  api:
+    image: pnpb-api:${IMAGE_TAG:?}
+    restart: unless-stopped
+    env_file: ${PNPB_ENV_FILE:?}
+    environment: &app-env
+      DATABASE_URL: postgresql://pnpb:${POSTGRES_PASSWORD}@db:5432/pnpb
+      APP_VERSION: ${IMAGE_TAG}
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      internal: {}
+      edge:
+        # cloudflared reaches this API as http://api-prod:3000 / http://api-staging:3000
+        aliases: ["api-${PNPB_ENV:?}"]
+    mem_limit: 512m
+    logging: *logging
+
+  worker:
+    image: pnpb-api:${IMAGE_TAG:?}
+    command: ["node", "--enable-source-maps", "dist/worker.js"]
+    restart: unless-stopped
+    env_file: ${PNPB_ENV_FILE:?}
+    environment: *app-env
+    volumes:
+      - ${PNPB_BACKUP_DIR:?}:/backups
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+    mem_limit: 512m
+    logging: *logging
+
+volumes:
+  db-data:
+
+networks:
+  internal:
+  edge:
+    external: true
+    name: pnpb-edge

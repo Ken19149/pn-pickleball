@@ -1,0 +1,29 @@
+{
+  "name": "@pnpb/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "dev:worker": "tsx watch --env-file-if-exists=.env src/worker.ts",
+    "build": "prisma generate && node build.mjs",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "hono": "^4.13",
+    "prisma": "7.10.1",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@pnpb/shared": "workspace:*",
+    "@types/node": "^24",
+    "esbuild": "^0.28",
+    "tsx": "^4",
+    "typescript": "^7"
+  }
+}

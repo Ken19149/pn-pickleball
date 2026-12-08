@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/.env
+apps/api/src/generated
+envs
+data
+.deploy
+.git

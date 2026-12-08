@@ -1,0 +1,20 @@
+// Data model — see docs/SPEC.md §13. Grows milestone by milestone.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Key/value system settings. Secret values are AES-256-GCM encrypted with APP_MASTER_KEY.
+model Setting {
+  key       String   @id
+  value     Json?
+  isSecret  Boolean  @default(false)
+  encrypted String?
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,11 @@
+# Local development database only: pnpm dev:db
+name: pnpb-dev
+services:
+  db:
+    image: postgres:17-trixie
+    restart: unless-stopped
+    environment: { POSTGRES_DB: pnpb, POSTGRES_USER: pnpb, POSTGRES_PASSWORD: pnpb }
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [dev-db:/var/lib/postgresql/data]
+volumes:
+  dev-db:
