@@ -10,7 +10,7 @@ RUN apt-get update \
 # Node 25+ no longer ships corepack; pnpm version must match package.json "packageManager".
 RUN npm install -g pnpm@12.26.0
 WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
