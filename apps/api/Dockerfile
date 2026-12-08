@@ -19,7 +19,9 @@ FROM base AS build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter "@pnpb/api..."
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN pnpm --filter @pnpb/api build
+# Don't depend on the permissions of the checkout: everything readable, nothing writable by the app.
+RUN chmod -R a+rX,go-w packages/shared apps/api \
+ && pnpm --filter @pnpb/api build
 
 FROM base AS prod-deps
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --prod --filter "@pnpb/api"

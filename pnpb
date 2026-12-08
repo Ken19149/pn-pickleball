@@ -121,7 +121,8 @@ cmd_deploy() {
 
   say "Running database migrations"
   if ! compose "$env" "$sha" run --rm --no-deps api node_modules/.bin/prisma migrate deploy; then
-    die "migration failed — still running the previous version ($prev). A backup was taken before migrating."
+    [[ -n $prev ]] && die "migration failed — still running the previous version ($prev). A backup was taken before migrating."
+    die "migration failed"
   fi
 
   say "Starting $env $sha"
