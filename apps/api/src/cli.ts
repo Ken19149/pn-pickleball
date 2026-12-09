@@ -4,6 +4,7 @@
  *   set-role <PN-000123|email> <role> [--owner]
  *   reset-2fa <PN-000123|email>          emergency: lost authenticator and recovery codes
  *   list-staff
+ *   delete-user <PN-000123|email>        remove a customer account (e.g. a duplicate) with no paid bookings
  */
 import { randomBytes } from 'node:crypto'
 import { ROLES, formatShortId, parseShortId, type Role } from '@pnpb/shared'
@@ -75,8 +76,17 @@ async function main(argv: string[]) {
       if (!users.length) console.log('(no staff yet)')
       break
     }
+    case 'delete-user': {
+      const user = await findUser(args[0] ?? '')
+      if (user.role !== 'customer' || user.isOwner) throw new Error(`only customer accounts can be deleted (${show(user)}); use set-role first`)
+      const providers = (await prisma.account.findMany({ where: { userId: user.id }, select: { providerId: true } })).map((a) => a.providerId)
+      await prisma.user.delete({ where: { id: user.id } })
+      await audit({ actorId: null, action: 'cli.delete-user', entity: 'user', entityId: user.id, before: { shortId: user.shortId, name: user.name, email: user.email, providers } })
+      console.log(`Deleted ${show(user)} (logins: ${providers.join(', ') || 'none'})`)
+      break
+    }
     default:
-      console.log('commands: create-owner <email> <name> | set-role <user> <role> [--owner] | reset-2fa <user> | list-staff')
+      console.log('commands: create-owner <email> <name> | set-role <user> <role> [--owner] | reset-2fa <user> | list-staff | delete-user <user>')
   }
 }
 

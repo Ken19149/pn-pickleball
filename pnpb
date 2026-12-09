@@ -9,7 +9,7 @@
 #   ./pnpb backups <env>                     list backups
 #   ./pnpb restore <env> <file>              restore a backup (takes a safety backup first)
 #   ./pnpb psql <env>                        database shell
-#   ./pnpb admin <env> <command>             user admin: create-owner, set-role, reset-2fa, list-staff
+#   ./pnpb admin <env> <command>             user admin: create-owner, set-role, reset-2fa, list-staff, delete-user
 #   ./pnpb edge <up|down|logs|restart>       Cloudflare Tunnel connector
 #   ./pnpb update                            git pull this checkout (scripts/infra)
 set -Eeuo pipefail

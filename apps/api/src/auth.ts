@@ -43,7 +43,15 @@ async function buildAuth() {
       },
     },
     account: {
-      accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: [] },
+      accountLinking: {
+        enabled: true,
+        allowDifferentEmails: true,
+        // LINE never says an email is verified, so it must be trusted for a logged-in
+        // user to connect LINE in My account. Never merge accounts just because the
+        // emails match: a LINE account is only ever added by its owner, on purpose.
+        trustedProviders: ['line'],
+        disableImplicitLinking: true,
+      },
     },
 
     emailAndPassword: {
@@ -98,6 +106,8 @@ async function buildAuth() {
             },
           }
         : {},
+
+    onAPIError: { errorURL: `${env.PUBLIC_WEB_URL}/login` },
 
     rateLimit: {
       enabled: env.PNPB_ENV !== 'dev',
