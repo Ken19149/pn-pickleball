@@ -1,0 +1,81 @@
+import type { Permission, Role } from './roles.ts'
+
+/** Shapes returned by the API, shared with the web app. */
+
+export type Me = {
+  id: string
+  shortId: string
+  name: string
+  email: string | null
+  emailVerified: boolean
+  phone: string | null
+  locale: string
+  image: string | null
+  role: Role
+  isOwner: boolean
+  providers: string[]
+  permissions: Permission[]
+  isStaff: boolean
+  twoFactor: { enabled: boolean; required: boolean; verified: boolean }
+}
+
+export type LoginEventDto = {
+  id: string
+  at: string
+  method: string
+  success: boolean
+  ip: string | null
+  userAgent: string | null
+  country: string | null
+  city: string | null
+}
+
+export type PublicConfig = {
+  env: string
+  version: string
+  line: { enabled: boolean; liffId: string | null }
+  email: { enabled: boolean }
+}
+
+export type AdminUserRow = {
+  id: string
+  shortId: string
+  name: string
+  email: string | null
+  phone: string | null
+  role: Role
+  status: string
+  isOwner: boolean
+  twoFactorEnabled: boolean
+  providers: string[]
+  createdAt: string
+}
+
+export type AuditRow = {
+  id: string
+  at: string
+  actor: { id: string; name: string; shortId: string } | null
+  action: string
+  entity: string | null
+  entityId: string | null
+  before: unknown
+  after: unknown
+  ip: string | null
+}
+
+/** Error codes the web app reacts to. */
+export const API_ERRORS = {
+  UNAUTHENTICATED: 'UNAUTHENTICATED',
+  FORBIDDEN: 'FORBIDDEN',
+  TWO_FACTOR_ENROLL_REQUIRED: 'TWO_FACTOR_ENROLL_REQUIRED',
+  TWO_FACTOR_REQUIRED: 'TWO_FACTOR_REQUIRED',
+  REAUTH_REQUIRED: 'REAUTH_REQUIRED',
+  INVALID_CODE: 'INVALID_CODE',
+  TOO_MANY_ATTEMPTS: 'TOO_MANY_ATTEMPTS',
+  OWNER_PROTECTED: 'OWNER_PROTECTED',
+  LAST_ADMIN: 'LAST_ADMIN',
+  NOT_SELF: 'NOT_SELF',
+  NOT_FOUND: 'NOT_FOUND',
+  VALIDATION: 'VALIDATION',
+} as const
+export type ApiErrorCode = keyof typeof API_ERRORS

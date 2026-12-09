@@ -125,6 +125,12 @@ you and your dad can open it.
 ./pnpb restore prod data/backups/prod/<file>.dump
 ./pnpb psql staging              # database shell
 ./pnpb edge logs                 # tunnel connector logs
+
+# users (run inside the API container)
+./pnpb admin prod create-owner you@example.com Your Name   # first administrator, prints a temporary password
+./pnpb admin prod list-staff
+./pnpb admin prod set-role PN-000123 office                # customer | operator | office | admin
+./pnpb admin prod reset-2fa PN-000123                      # lost phone AND recovery codes
 ```
 
 How a deploy works: build image `pnpb-api:<commit>` → back up the database → run

@@ -9,6 +9,7 @@
 #   ./pnpb backups <env>                     list backups
 #   ./pnpb restore <env> <file>              restore a backup (takes a safety backup first)
 #   ./pnpb psql <env>                        database shell
+#   ./pnpb admin <env> <command>             user admin: create-owner, set-role, reset-2fa, list-staff
 #   ./pnpb edge <up|down|logs|restart>       Cloudflare Tunnel connector
 #   ./pnpb update                            git pull this checkout (scripts/infra)
 set -Eeuo pipefail
@@ -217,9 +218,10 @@ main() {
     backups) check_env "${1:-}" && ls -lh "$DATA_DIR/backups/$1" ;;
     restore) cmd_restore "$@" ;;
     psql) check_env "${1:-}" && compose_current "$1" exec db psql -U pnpb pnpb ;;
+    admin) check_env "${1:-}" && compose_current "$1" exec api node dist/cli.js "${@:2}" ;;
     edge) cmd_edge "$@" ;;
     update) git -C "$ROOT" pull --ff-only ;;
-    *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0" ;;
   esac
 }
 main "$@"

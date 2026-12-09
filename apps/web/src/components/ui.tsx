@@ -1,0 +1,135 @@
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
+
+type BtnVariant = 'primary' | 'secondary' | 'danger' | 'line' | 'ghost'
+const btn: Record<BtnVariant, string> = {
+  primary: 'bg-brand-700 text-white hover:bg-brand-900 disabled:bg-gray-400',
+  secondary: 'bg-white text-brand-900 border-2 border-brand-700 hover:bg-brand-50',
+  danger: 'bg-white text-red-700 border-2 border-red-600 hover:bg-red-50',
+  line: 'bg-[#06C755] text-white hover:bg-[#05b14c]',
+  ghost: 'text-brand-700 underline underline-offset-4 hover:text-brand-900',
+}
+
+export function Button({
+  variant = 'primary',
+  full,
+  loading,
+  className,
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; full?: boolean; loading?: boolean }) {
+  return (
+    <button
+      {...rest}
+      disabled={rest.disabled || loading}
+      className={cx(
+        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:cursor-not-allowed',
+        variant !== 'ghost' && 'min-h-12 px-5 py-2.5',
+        btn[variant],
+        full && 'w-full',
+        className,
+      )}
+    >
+      {loading && <Spinner />}
+      {children}
+    </button>
+  )
+}
+
+export function Spinner() {
+  return <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
+}
+
+export function Field({
+  label,
+  hint,
+  error,
+  ...rest
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; error?: string | null }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block font-medium text-gray-900">{label}</span>
+      <input
+        {...rest}
+        className={cx(
+          'block w-full min-h-12 rounded-xl border-2 bg-white px-3.5 py-2.5 text-base text-gray-900 outline-none',
+          'border-gray-500 focus:border-brand-700 focus:ring-2 focus:ring-brand-500/30',
+          error && 'border-red-600',
+          rest.className,
+        )}
+      />
+      {hint && !error && <span className="mt-1 block text-sm text-gray-700">{hint}</span>}
+      {error && <span className="mt-1 block text-sm font-medium text-red-700">{error}</span>}
+    </label>
+  )
+}
+
+export function Select({ label, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block font-medium text-gray-900">{label}</span>
+      <select
+        {...rest}
+        className="block w-full min-h-12 rounded-xl border-2 border-gray-500 bg-white px-3 py-2.5 text-base focus:border-brand-700"
+      >
+        {children}
+      </select>
+    </label>
+  )
+}
+
+export function Card({ title, children, className }: { title?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cx('rounded-2xl border-2 border-gray-300 bg-white p-4 sm:p-5', className)}>
+      {title && <h2 className="mb-3 text-lg font-bold text-gray-900">{title}</h2>}
+      {children}
+    </section>
+  )
+}
+
+export function Alert({ kind = 'info', children }: { kind?: 'info' | 'success' | 'error' | 'warning'; children: ReactNode }) {
+  const styles = {
+    info: 'bg-blue-50 border-blue-600 text-blue-950',
+    success: 'bg-green-50 border-green-700 text-green-950',
+    error: 'bg-red-50 border-red-600 text-red-950',
+    warning: 'bg-amber-50 border-amber-600 text-amber-950',
+  }
+  return (
+    <div role={kind === 'error' ? 'alert' : 'status'} className={cx('rounded-xl border-l-4 px-4 py-3', styles[kind])}>
+      {children}
+    </div>
+  )
+}
+
+export function Badge({ children, tone = 'gray' }: { children: ReactNode; tone?: 'gray' | 'green' | 'amber' | 'red' | 'blue' }) {
+  const tones = {
+    gray: 'bg-gray-100 text-gray-900 border-gray-400',
+    green: 'bg-green-100 text-green-900 border-green-600',
+    amber: 'bg-amber-100 text-amber-900 border-amber-600',
+    red: 'bg-red-100 text-red-900 border-red-600',
+    blue: 'bg-blue-100 text-blue-900 border-blue-600',
+  }
+  return <span className={cx('inline-block rounded-full border px-2.5 py-0.5 text-sm font-medium', tones[tone])}>{children}</span>
+}
+
+export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="mb-5">
+      <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">{children}</h1>
+      {sub && <p className="mt-1 text-gray-700">{sub}</p>}
+    </div>
+  )
+}
+
+export function Divider({ label }: { label: string }) {
+  return (
+    <div className="my-5 flex items-center gap-3 text-sm text-gray-700">
+      <span className="h-px flex-1 bg-gray-400" />
+      {label}
+      <span className="h-px flex-1 bg-gray-400" />
+    </div>
+  )
+}
+
+export { cx }

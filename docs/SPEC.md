@@ -88,7 +88,7 @@ Notes
 | Layer | Choice | Why |
 |---|---|---|
 | Web | React + Vite + TanStack Router/Query + Tailwind | Static build → free CDN hosting; mobile-first |
-| API | Node 26 (LTS until Apr 2029) + Hono + Prisma + PostgreSQL 17 | Familiar (Postgres/Prisma); Hono gives a typed client for the web app |
+| API | Node 26 (LTS until Apr 2029) + Hono + Prisma + PostgreSQL 17 | Familiar (Postgres/Prisma); Hono is small and Express-like |
 | Auth | Better Auth | Email, LINE, Facebook, TOTP 2FA, sessions in one library |
 | Jobs | `worker` container (same image as API) | Expire unpaid holds, reminders, backups |
 | Payments | Stripe PromptPay (behind a provider interface) | Can swap to Opn/Omise if Stripe TH is not possible |
@@ -428,6 +428,8 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | 6 | Contact phone shown in the app; LINE OA ID | Dad |
 | 7 | Final cancellation / refund policy wording (Thai) | Dad |
 | 8 | Resend: verify `pnpickleballclub.com` for sending email | Ken |
+| 9 | Privacy policy + terms pages (needed for LINE email permission and Facebook login) | Ken / Dad |
+| 10 | Cloudflare → Rules → Managed Transforms → "Add visitor location headers" (city in login history) | Ken |
 
 ---
 
@@ -435,9 +437,9 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 
 | # | Milestone | Result |
 |---|---|---|
-| M0 | Spec (this document) | Agreed scope |
-| M1 | Infrastructure skeleton | `setup.sh`, prod + staging live on all 4 subdomains, backups, deploy/rollback |
-| M2 | Auth & roles | LINE (LIFF) + email login, roles, 2FA, audit + login log |
+| M0 ✅ | Spec (this document) | Agreed scope |
+| M1 ✅ | Infrastructure skeleton | `setup.sh`, prod + staging live on all 4 subdomains, backups, deploy/rollback |
+| M2 ✅ | Auth & roles | LINE (LIFF) + email login, roles, 2FA, audit + login log |
 | M3 | Booking core | Courts, schedule, prices/promotions, availability grid, holds |
 | M4 | Payments & notifications | PromptPay, webhooks, refunds, receipts, LINE + email messages |
 | M5 | Staff tools | Today view, check-in, no-show, walk-in |

@@ -1,4 +1,5 @@
 // Data model — see docs/SPEC.md §13. Grows milestone by milestone.
+// User / Session / Account / Verification follow Better Auth's expected shape.
 
 generator client {
   provider = "prisma-client"
@@ -9,6 +10,115 @@ datasource db {
   provider = "postgresql"
 }
 
+// ------------------------------------------------------------------ accounts
+
+model User {
+  id            String   @id
+  /// Permanent human-friendly number, shown as PN-000123.
+  shortId       Int      @unique @default(autoincrement())
+  name          String
+  /// LINE users without an email get a placeholder ending in "@no-email.invalid".
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  phone         String?
+  locale        String   @default("th")
+  /// customer | operator | office | admin  (packages/shared/src/roles.ts)
+  role          String   @default("customer")
+  /// The first administrator; cannot be demoted/deactivated by other admins.
+  isOwner       Boolean  @default(false)
+  /// active | deactivated | anonymised
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions    Session[]
+  accounts    Account[]
+  twoFactor   TwoFactor?
+  loginEvents LoginEvent[]
+  auditLogs   AuditLog[]   @relation("actor")
+
+  @@index([role])
+}
+
+model Session {
+  id                  String    @id
+  expiresAt           DateTime
+  token               String    @unique
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  ipAddress           String?
+  userAgent           String?
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Last time a 2FA code was entered in this session (staff gate + step-up re-auth).
+  twoFactorVerifiedAt DateTime?
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+/// Staff authenticator-app 2FA (our own, so it works for LINE and email logins alike).
+model TwoFactor {
+  userId        String    @id
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// AES-256-GCM encrypted TOTP secret; set once enrolment is confirmed.
+  secretEnc     String?
+  /// Secret generated but not yet confirmed with a code.
+  pendingEnc    String?
+  /// SHA-256 hashes of unused recovery codes.
+  recoveryCodes String[]
+  enabledAt     DateTime?
+  updatedAt     DateTime  @updatedAt
+}
+
+model LoginEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at        DateTime @default(now())
+  /// line | email | 2fa | 2fa-failed | ...
+  method    String
+  success   Boolean  @default(true)
+  ip        String?
+  userAgent String?
+  country   String?
+  city      String?
+
+  @@index([userId, at])
+}
+
+// ------------------------------------------------------------------ system
+
 /// Key/value system settings. Secret values are AES-256-GCM encrypted with APP_MASTER_KEY.
 model Setting {
   key       String   @id
@@ -17,4 +127,21 @@ model Setting {
   encrypted String?
   updatedBy String?
   updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  at       DateTime @default(now())
+  actorId  String?
+  actor    User?    @relation("actor", fields: [actorId], references: [id], onDelete: SetNull)
+  /// e.g. user.role.change, settings.update, user.2fa.reset
+  action   String
+  entity   String?
+  entityId String?
+  before   Json?
+  after    Json?
+  ip       String?
+
+  @@index([at])
+  @@index([entity, entityId])
 }

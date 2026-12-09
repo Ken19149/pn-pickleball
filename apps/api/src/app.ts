@@ -2,8 +2,14 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
 import { secureHeaders } from 'hono/secure-headers'
+import { getAuth } from './auth.ts'
 import { prisma } from './db.ts'
 import { env, webOrigins } from './env.ts'
+import { ApiError } from './lib/errors.ts'
+import { loadSession } from './middleware.ts'
+import { adminRoutes } from './routes/admin.ts'
+import { meRoutes } from './routes/me.ts'
+import { publicRoutes } from './routes/public.ts'
 
 /** Staging also accepts Cloudflare Workers URLs (https://<worker>.<account>.workers.dev). */
 function isAllowedOrigin(origin: string): boolean {
@@ -18,6 +24,8 @@ export const app = new Hono()
     cors({
       origin: (origin) => (isAllowedOrigin(origin) ? origin : null),
       credentials: true,
+      allowHeaders: ['content-type'],
+      allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       maxAge: 600,
     }),
   )
@@ -36,6 +44,20 @@ export const app = new Hono()
       db ? 200 : 503,
     )
   })
+  // Better Auth: sign-up/in, LINE, email verification, password reset, sessions
+  .on(['GET', 'POST'], '/api/auth/*', async (c) => (await getAuth()).handler(c.req.raw))
+  .route('/api/public', publicRoutes)
+  .use('/api/me/*', loadSession)
+  .use('/api/admin/*', loadSession)
+  .route('/api/me', meRoutes)
+  .route('/api/admin', adminRoutes)
 
-/** Exported for the typed web client (hono/client). */
+app.onError((err, c) => {
+  if (err instanceof ApiError) {
+    return c.json({ error: { code: err.code, message: err.message, details: err.details } }, err.status)
+  }
+  console.error(err)
+  return c.json({ error: { code: 'INTERNAL', message: 'Internal error' } }, 500)
+})
+
 export type AppType = typeof app

@@ -1,27 +1,39 @@
-import { createContext, use, useEffect, useState, type ReactNode } from 'react'
-import { DEFAULT_LOCALE, DEFAULT_TEXTS, LOCALES, type Locale, type TextKey } from '@pnpb/shared'
+import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { DEFAULT_LOCALE, isLocale, text, type Locale, type TextKey } from '@pnpb/shared'
 
-// M1: shipped defaults only. M6 adds admin overrides fetched from the API.
-type I18n = { locale: Locale; setLocale: (l: Locale) => void; t: (key: TextKey) => string }
+// Shipped defaults for now; M6 adds admin overrides fetched from the API.
+type T = (key: TextKey, vars?: Record<string, string | number>) => string
+type I18n = { locale: Locale; setLocale: (l: Locale) => void; t: T; chosen: boolean }
 const Ctx = createContext<I18n | null>(null)
 
-function initialLocale(): Locale {
-  const saved = localStorage.getItem('locale')
-  return LOCALES.includes(saved as Locale) ? (saved as Locale) : DEFAULT_LOCALE
-}
-
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>(initialLocale)
+  const saved = localStorage.getItem('locale')
+  const [locale, setLocaleState] = useState<Locale>(isLocale(saved) ? saved : DEFAULT_LOCALE)
+  const [chosen, setChosen] = useState(isLocale(saved))
   useEffect(() => {
-    localStorage.setItem('locale', locale)
     document.documentElement.lang = locale
   }, [locale])
-  const t = (key: TextKey) => DEFAULT_TEXTS[locale][key] ?? DEFAULT_TEXTS[DEFAULT_LOCALE][key] ?? key
-  return <Ctx value={{ locale, setLocale, t }}>{children}</Ctx>
+  const setLocale = useCallback((l: Locale) => {
+    localStorage.setItem('locale', l)
+    setChosen(true)
+    setLocaleState(l)
+  }, [])
+  const t: T = useCallback((key, vars) => text(locale, key, vars), [locale])
+  return <Ctx value={{ locale, setLocale, t, chosen }}>{children}</Ctx>
 }
 
 export function useI18n() {
   const ctx = use(Ctx)
   if (!ctx) throw new Error('useI18n outside I18nProvider')
   return ctx
+}
+
+/** Date/time in Bangkok time, formatted for the current language. */
+export function useFormat() {
+  const { locale } = useI18n()
+  const tag = locale === 'th' ? 'th-TH' : locale === 'zh' ? 'zh-CN' : 'en-GB'
+  return {
+    dateTime: (iso: string) =>
+      new Date(iso).toLocaleString(tag, { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }),
+  }
 }

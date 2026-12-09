@@ -1,0 +1,33 @@
+import type { TextKey } from '@pnpb/shared'
+import { ApiErr } from './api.ts'
+
+const MAP: Record<string, TextKey> = {
+  NETWORK: 'error.network',
+  UNAUTHENTICATED: 'error.unauthenticated',
+  FORBIDDEN: 'error.forbidden',
+  INVALID_CODE: 'error.invalidCode',
+  TOO_MANY_ATTEMPTS: 'error.tooManyAttempts',
+  OWNER_PROTECTED: 'error.ownerProtected',
+  LAST_ADMIN: 'error.lastAdmin',
+  NOT_SELF: 'error.notSelf',
+  NOT_FOUND: 'error.notFound',
+  VALIDATION: 'error.validation',
+  // Better Auth codes
+  INVALID_EMAIL_OR_PASSWORD: 'auth.error.invalidCredentials',
+  EMAIL_NOT_VERIFIED: 'auth.error.emailNotVerified',
+  USER_ALREADY_EXISTS: 'auth.error.userExists',
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'auth.error.userExists',
+  PASSWORD_TOO_SHORT: 'auth.error.passwordTooShort',
+  INVALID_TOKEN: 'auth.error.invalidToken',
+  ACCOUNT_DEACTIVATED: 'auth.error.deactivated',
+  TOO_MANY_REQUESTS: 'error.tooManyAttempts',
+}
+
+/** Any error (our API, Better Auth, network) → translation key. */
+export function errorKey(err: unknown): TextKey {
+  if (err instanceof ApiErr) return MAP[err.code] ?? 'error.generic'
+  const e = err as { code?: string; message?: string; status?: number } | null
+  if (e?.status === 429) return 'error.tooManyAttempts'
+  if (e?.message === 'ACCOUNT_DEACTIVATED') return 'auth.error.deactivated'
+  return (e?.code && MAP[e.code]) || 'error.generic'
+}

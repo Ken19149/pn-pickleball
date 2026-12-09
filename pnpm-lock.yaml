@@ -196,9 +196,15 @@ importers:
       '@prisma/client':
         specifier: 7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
+      better-auth:
+        specifier: ^1.7.30
+        version: 1.7.30(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(mysql2@3.24.4(@types/node@24.19.4))(pg@8.23.1)(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       hono:
         specifier: ^4.13
         version: 4.13.23
+      otpauth:
+        specifier: ^9.6.0
+        version: 9.6.0
       prisma:
         specifier: 7.10.1
         version: 7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
@@ -224,12 +230,27 @@ importers:
 
   apps/web:
     dependencies:
+      '@line/liff':
+        specifier: ^2.32.1
+        version: 2.32.1
+      '@tanstack/react-query':
+        specifier: ^5.108.7
+        version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
+      better-auth:
+        specifier: ^1.7.30
+        version: 1.7.30(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(mysql2@3.24.4(@types/node@24.19.4))(pg@8.23.1)(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
       react:
         specifier: ^19.3
         version: 19.3.1
       react-dom:
         specifier: ^19.3
         version: 19.3.1(react@19.3.1)
+      react-router:
+        specifier: ^7.18.7
+        version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@pnpb/shared':
         specifier: workspace:*
@@ -237,6 +258,9 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.3
         version: 4.3.5(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+      '@types/qrcode':
+        specifier: ^1.5.6
+        version: 1.5.6
       '@types/react':
         specifier: ^19
         version: 19.3.3
@@ -263,6 +287,82 @@ importers:
         version: 7.0.2
 
 packages:
+
+  '@better-auth/core@1.7.30':
+    resolution: {integrity: sha512-Pt9k3Ovf23BTkBIJWmcC0DQtnE+5tkL6Tw5mIRCBQcd3qEos+Bfac23FYYlRM+vN3h8T3Fk6vuAuUGdInPNV/w==}
+    peerDependencies:
+      '@better-auth/utils': ^0.4.2 || ^0.5.0
+      '@better-fetch/fetch': 1.3.3
+      '@opentelemetry/api': ^1.9.0
+      better-call: ~1.4.5
+      jose: ^6.1.0
+      kysely: ^0.28.5 || ^0.29.0
+      nanostores: ^1.0.1
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+
+  '@better-auth/drizzle-adapter@1.7.30':
+    resolution: {integrity: sha512-aj59o3KfdnzlgFpoCEg0cgLTCqxq0o5i9YGhjMb4d9csvCCxmIzO/4KA22d+qYtk4bFraFE4nscRQg1pcKbtWA==}
+    peerDependencies:
+      '@better-auth/core': ^1.7.30
+      '@better-auth/utils': ^0.4.2 || ^0.5.0
+      drizzle-orm: ^0.45.2 || >=1.0.0-rc.1 <2.0.0
+    peerDependenciesMeta:
+      drizzle-orm:
+        optional: true
+
+  '@better-auth/kysely-adapter@1.7.30':
+    resolution: {integrity: sha512-Nu/wJ0cWyzm6XNwlEJnyS8JkabwDGz5QAdXsxYcN3pUWZYYSLYI5pmeVpn32DS+0NTieachiaHYHNTQk9SjaMA==}
+    peerDependencies:
+      '@better-auth/core': ^1.7.30
+      '@better-auth/utils': ^0.4.2 || ^0.5.0
+      kysely: ^0.28.17 || ^0.29.0
+    peerDependenciesMeta:
+      kysely:
+        optional: true
+
+  '@better-auth/memory-adapter@1.7.30':
+    resolution: {integrity: sha512-0I1KKw0nISSo0W8lwMPdZf8dv13vQ1AKlwpwoB+1L6UOBG5YjXjD1blePFNB9KGYDQ+FqS1Xt9xHIG5QtrbcUg==}
+    peerDependencies:
+      '@better-auth/core': ^1.7.30
+      '@better-auth/utils': ^0.4.2 || ^0.5.0
+
+  '@better-auth/mongo-adapter@1.7.30':
+    resolution: {integrity: sha512-ShSBIT0PtmjMql4HWtGB/QhwE16eF9fRb3bqXz7gCf5nHIh1Qd5Vq+NotMiHWP7m8Mdqy67ftUHcw2bi69MQ6w==}
+    peerDependencies:
+      '@better-auth/core': ^1.7.30
+      '@better-auth/utils': ^0.4.2 || ^0.5.0
+      mongodb: ^6.0.0 || ^7.0.0
+    peerDependenciesMeta:
+      mongodb:
+        optional: true
+
+  '@better-auth/prisma-adapter@1.7.30':
+    resolution: {integrity: sha512-PwdWdJrhe51dH5SX1h0LvLVMao9IXEfeXhGGCGmEk9cOTC9wCUT/N16xditxFDSnehkFIJoeyoy3dj3HFu2FwQ==}
+    peerDependencies:
+      '@better-auth/core': ^1.7.30
+      '@better-auth/utils': ^0.4.2 || ^0.5.0
+      '@prisma/client': ^5.0.0 || ^6.0.0 || ^7.0.0
+      prisma: ^5.0.0 || ^6.0.0 || ^7.0.0
+    peerDependenciesMeta:
+      '@prisma/client':
+        optional: true
+      prisma:
+        optional: true
+
+  '@better-auth/telemetry@1.7.30':
+    resolution: {integrity: sha512-lTHM9/lDjzJ8qXgYH6TxcrPJ0yPKOZuQxFwNjTt7aaKi6iv4yP7szc/tHycswieg+ePhiSjBkqmzJLI5QbGllA==}
+    peerDependencies:
+      '@better-auth/core': ^1.7.30
+      '@better-auth/utils': ^0.4.2 || ^0.5.0
+      '@better-fetch/fetch': 1.3.3
+
+  '@better-auth/utils@0.5.2':
+    resolution: {integrity: sha512-EGmQ2H+kKxmGoCZdRJTwQXQfTxN7N8x+ILYxRv42EscBNtHIyvSTRzeB/8GNfq26O3AK0ypqGhLc2cVQAyw7og==}
+
+  '@better-fetch/fetch@1.3.3':
+    resolution: {integrity: sha512-U6SlDt/GUWtK2JAxS/NhdoYTEim+EL1G5byz2TUj83KjLZBUpYzb5SmX0aXaCnbGkAjFKnV/o/0+cyXMbEcqqg==}
 
   '@electric-sql/pglite-socket@0.1.3':
     resolution: {integrity: sha512-LAciWM0M1dCL8hlsxu2venbVZcdxema0BtDfpWYVqr+Y468UADw0pFWidhKw1M8sfJ8rdLT71tjMmnirf/IZRQ==}
@@ -455,6 +555,267 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@liff/activity@2.32.1':
+    resolution: {integrity: sha512-doWFB3BZuze0A04kEomOKT22VXffMeq8uxZ9otPmOoec3oyzoc3SCySXMECuA7hm02sYVfNDMPpvlTxNVWzRGw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/add-to-home-screen@2.32.1':
+    resolution: {integrity: sha512-ruKxBvZLM4ra59ZoJg5L0nwXkRywpCn4w8pXo9s72FOVv0A0CFPCe7upnfjoJRf2EeaL5A+dOvy5VWrbNppzqQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/analytics@2.32.1':
+    resolution: {integrity: sha512-6HHFoDqEXDmzvfuAmIH2mlYgr7pwY2MgLgvcURGyQXBNfrG/LP8IHX4bzo6dng1W/GNEt6mPGuEiHE8tbLAgUg==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/calendar@2.32.1':
+    resolution: {integrity: sha512-CoZjZdgJs01CRnwjNI0ChnqMLbCbDWlWcWdTNHOmBBenjT/BASM2f0BUmnLN+jFBEP/hXPUomq/1rWEAkCXbSA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/check-availability@2.32.1':
+    resolution: {integrity: sha512-DhknDEWpzai6RL+tRiNeNBdE3xrBDLlPQK7HSNPD/wcIwKVx9CeLsUqId7xj0wGb0Bhb8S/V2ERvX4Ofgza/OA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/close-window@2.32.1':
+    resolution: {integrity: sha512-UWNrAHxpTwYrnTmT3v5vnPW7U2t6QPnCBiAheLs0ofa58Ebwh+Oai1ZjZLXGHzaYK9t7Kt7Z6aUS8Sz/SK/0ww==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/consts@2.32.1':
+    resolution: {integrity: sha512-N2c4qP3Go5P7gHSnMcuzlzV6rIhWFaUoxi7EQYaCrysddkxr+TRd0feQMC3UzsouDIUGAkERs2oxppVZflLlPg==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/core@2.32.1':
+    resolution: {integrity: sha512-RXx79UkLGaaWCjqw/19cNeK1SNP1aMjEzmSrMdAOnT0B1OExO2z10wmMNuSgNxHhOaBe8C4eaDHt4k3YmGqk3w==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/create-shortcut-on-home-screen@2.32.1':
+    resolution: {integrity: sha512-5tvzPw08PZAzbwkJX+EIrUAqxcP5MMkYj8oFbMFqLv0swz5cj0+TZDiXHSU4agrgB2ow/tPtxbr35XoQp2sYBA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/extensions@2.32.1':
+    resolution: {integrity: sha512-aA+TkROMi+PO5xVgXE7sq1+iHb2rBw8n5KlA8EaYFjW5PvFmURR0HKqyfJrt1SiTSLspikGQUuhR4XW4WIvQBA==}
+
+  '@liff/get-advertising-id@2.32.1':
+    resolution: {integrity: sha512-AsFzNUlZCABvzs1xFnlLc6rNh20K+VrYzBo0TgDmfMwxgoltQo16HDKY+ZSjY/MAqPNqqIfKun88abDnoIFWVA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/get-app-language@2.32.1':
+    resolution: {integrity: sha512-8KsIQEZhgjfYSFtF2b0+mWElyygs/Y9eGdBXv/ggfUInM9IJLqPfcmu3+1cj5ScQyEIkjlN/WHZjyt7ZMyRNiA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/get-friendship@2.32.1':
+    resolution: {integrity: sha512-oISs2CZGkJ8m6pq0/AmmtUpT0q9yBZKSFdx+VOmiWUVUQb7z9YZv1K67wJniWj/M4XwUzIX7Nak2qCOuGrxS8Q==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/get-language@2.32.1':
+    resolution: {integrity: sha512-xh3zfX2sYb3vF+DXSZQpkfopAZeOj/DiN1ryziwvlMb02aQwAv68dbXIOsdJ3KOySkPxn4wi1N+6pshsk7Bicg==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/get-line-version@2.32.1':
+    resolution: {integrity: sha512-5jbNJFNgsdhTvu6WcOznhjdO1IMk+QT8z7yy+2G7MndyOJumwEHmRWhXnceLdLBEJMZaBVr19Fp4uKY2lNjuzg==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/get-origins@2.32.1':
+    resolution: {integrity: sha512-mdBjQpwG/NpMoquGictlNU16EZnkNzCDD9Ycc6hzbFnNwsJFzjMuaXDY1ZEHyoKHWvkpwtFRRtGycsiE10ujQw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/get-os@2.32.1':
+    resolution: {integrity: sha512-mqXpYIgAqgck4z+d1Y/TdWWp/mi/HCWLNolQuDSfSkr69Yf0wirx68NBYHApZdtCN7DjlFU3kUcQETSV2JGRpA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/get-profile@2.32.1':
+    resolution: {integrity: sha512-8OG8pNSEZLnThwiOPtBDEQcQOZzDXX4UEii5l8i43w7pQ8fP7zhCzGJrE+b+J1Z+clEaJj2ycAZmrGP5KKZLfw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/get-version@2.32.1':
+    resolution: {integrity: sha512-Sc29gqbqLJ5WOEIZhwH6bPsXj/P79Qm7iNZm8qcEDoOikjDKUvpQ0HuvQXcpBZ9ipyo4uLl7xX37vW9kppzfsQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/hooks@2.32.1':
+    resolution: {integrity: sha512-7H2cqQEFl+nduKPn2J2TdDOs/4J92KggYvvfhdB5ABisD6ApmPq41eFPYkoK+sIQhc8fP/6kiNoJ+OBWXGKtAw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/i18n@2.32.1':
+    resolution: {integrity: sha512-WbJ3t1kaVlgAY7c3Gzb177IAC9z469UJ4dGtN6wygz4IgOo/ywBA1CrCFV2YjTZMOXftAyhF/BUuOCGHCXummQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/iap@2.32.1':
+    resolution: {integrity: sha512-aXcCnohYBY5OyDNSkjAy0MMhIQVQDK9pu/k9zAICVS3o3BmZZMt2XHO6JnoP3yLye1n2TMno1z4q5qXa+qqOSQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/init@2.32.1':
+    resolution: {integrity: sha512-5GgHRB0RAD8N740tZLUE6NaxGuqet4VTWih/7j+hkkmgYWI5wxTQmaegXZsQ9B3AtoNbt1Qs0xxIN0BxuVFvkw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/is-api-available@2.32.1':
+    resolution: {integrity: sha512-RiytjGrwSj/gzTNnKWdyhlp9QPSURr7GUEdCaz/pEwjoG5XioFT4kPA3asgKAprbYv6VjIVCS2M2ynvPtH6sHA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/is-in-client@2.32.1':
+    resolution: {integrity: sha512-iRpSUeT76LPzdUZjQQ6fPxZo5JjbG+Al96OXIvBeXKv2ybN1ps5a0ijyiDYs2bgkgmMYBvPBtnLu3ByRuskYXQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/is-logged-in@2.32.1':
+    resolution: {integrity: sha512-XhxKtUNV81xdbC+CiEU2r+KRlCINDYat14hk/ZUpfITPf7wTBa5CxsZ16ec2jbxnlfweWdFotZbe6FJmH6/4fg==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/is-sub-window@2.32.1':
+    resolution: {integrity: sha512-NVs99kMyn+7CnKoA7GMx1xT18mC/9ElErZUgsXjbECR3nP2araiV3eD8N8za2Gy+tKmsUK1L3KTI81Jn+kJC1Q==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/liff-types@2.32.1':
+    resolution: {integrity: sha512-xWLye/13X7IRINWOE9ROqSqO7wwf7pRqM/s0aslHuV/chYV0LIfwtviUnVw+RvilG54SXFiKXc+qNfrXc1J3Jg==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/logger@2.32.1':
+    resolution: {integrity: sha512-KUld27yfj7Frcv2Bnj2dOxsxMFHJVScwkTK+nEypclpgTzwDRSpXcT6tJ7KJzGw73t+R10Quu3q2y7zY06a/mA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/login@2.32.1':
+    resolution: {integrity: sha512-CyxL0daoe0QRk9V1AvLuPqT4p6OPD1WN9Dgy99y1/5w1+qVaCWveJ6Y69/uBHK01HR1miSx1vhFW5+Q+sX2wRw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/logout@2.32.1':
+    resolution: {integrity: sha512-fjtyajTi9MU8tTaxNVhGQ11Wmi54Zfa3LSf5OYx98s+QDuCveezNm22zg/601dCPFJGHR9ktg/xb8ldwSl8YpQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/message-bus@2.32.1':
+    resolution: {integrity: sha512-2v3I2zOMW3Etv54TPI9mYVfRo4jKWPddCOd61rPjI5sgDKUvV55LwHjOf1xrLqs94ISBPvmwLuIVD8G6ZYQK5Q==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/native-bridge@2.32.1':
+    resolution: {integrity: sha512-26KFxuBX4HZsyrFSXh9Ob4wRePU7Mcn3NiCE9iTGONLONnvrQyGZLQpktWRxBhj1+UOcKrxaSzrJU1Z0G01xNw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/open-window@2.32.1':
+    resolution: {integrity: sha512-trXIlvZirR4UOK42EwVHJqPLTfvkrhkN3k2DJAJ5k7scKhzPVnUEGrdRShV19bC+Yk5j41DHzhIEeEpm2Qt+6w==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/permanent-link@2.32.1':
+    resolution: {integrity: sha512-Mt8zXzv1GU8tEEZfApfsuOOzmBR+8ndXt18l8zJbvswYlL7wJz/gQATktQ+FUTSon0YEouHCLVrRq8FpQ0RCiA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/permission@2.32.1':
+    resolution: {integrity: sha512-+Ofi53qr/Yo2t9RcjNwqxtUBnLN6Onv+vE6b3FvMq+2ZQ3Dv20sUKUlQEOcr0w+4H212qLHSx8F6cbWpJXemww==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/ready@2.32.1':
+    resolution: {integrity: sha512-2Q9FBOH/aLSkWZLYSre9fmOe3DecVSpYpUTxhuyL6Sb51VWaG288y7Nx4dGPtgMK5HZqbOOxBJ4oCdi+nfHhyQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/request-friendship@2.32.1':
+    resolution: {integrity: sha512-GhGsDSi727VY1RHvPJpjUrEZ03nHgm6fI3VVO6dMBh1aOHD3D/8IE0iBpiX6eYAAMPanvKwYEc933+DiMLCJhg==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/scan-code-v2@2.32.1':
+    resolution: {integrity: sha512-iu0JUo0+rgXnuE+IHECUCXXzxfnUP2DmOzUIrywRQoArpJdW8NBlVgnqkG0Up2geutaklEtSgxwu+kgueCmjKg==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/scan-code@2.32.1':
+    resolution: {integrity: sha512-LpyxXsNpDmaLnr2uGB1TpxLrV9BTkJ7LqGjn/+f2p3HlfFvCD3HHk+P0LaI7FPAR5aXjNV5Z6euHJUiyDm2psA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/send-messages@2.32.1':
+    resolution: {integrity: sha512-ca3AGDEtJOLDN8YE07L0sSV+RZ/H1MwFOtBbVqS/ZH4nvRHue3hg7PnXO/MNMvAqnc/9kqMYX04Nzat99X/9Bw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/server-api@2.32.1':
+    resolution: {integrity: sha512-l0M0RO9YWp8XlyueHrPNF7xcwJoVxTuSF3Dk1MUTWtuU1+/PWX7cGnhsOwhMBhpRB0yPJpWdoLVCffLXK+U5yQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/share-target-picker@2.32.1':
+    resolution: {integrity: sha512-lBxsbeYZuoiyuCgvH6rT5+ecLMgEtuDQy4ENOHVr0kgjxWKMVyIAmveTOEp7M3aF5e9yaVijnbRiU0Lo4fQmlw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/store@2.32.1':
+    resolution: {integrity: sha512-nrOGtSMUhqs7g3r8b5r82jDHJYc5QX9qv3GBquuLBT2ex8q4/ADP2rYiADSW5+jDXCqCwSQUYJtzGb0YYPamcQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/sub-window@2.32.1':
+    resolution: {integrity: sha512-tL8WYF+gv3KcP2aQUcOPA9Gos/o3HgJZKcbpJCwGsAN722DwATjnKWUhoyaHtCl143+JeNsRIdCSxRyQnavBvA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/types@2.32.1':
+    resolution: {integrity: sha512-XrOt3T6CY7N5aq0HiAvQJfo3+gsD3kmaxMmgOCbogw4gjOX4jxsxp7Hjd71WdWwAbz//Sf1Y4lVEdQo0NVEhJA==}
+
+  '@liff/use@2.32.1':
+    resolution: {integrity: sha512-uSlYWADP9rWmBM63UI2pyCccmNwju6f2cgM32RaiSctTqrNNrtCbdxxDBQvTw6FrgD0e9UjaVUCd4To1jZ7Zew==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/util@2.32.1':
+    resolution: {integrity: sha512-x7giKs+s3s96fZR6PqdVM/QB1JKnE6NLTO1BsNTgZB539K8vkrTTY3mzPQLoA500PfZ47VItR0/RlZWFC3csXw==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/verify-id-token@2.32.1':
+    resolution: {integrity: sha512-b0Vg2YiaxuWTxhPDS6uCgAgwOsVDLgowctKjHf+iWcGwR7zazEim1lPPXbziQFOHuKddwrJ7FaeIHzFPmdsAXQ==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@liff/window-postmessage@2.32.1':
+    resolution: {integrity: sha512-XOKVkNsv1vaavZPPDPfdAVyxLjgxlmU8ABLQYv0OX6fw13+wRIhfRzHEgzp/Uhy5lXoKtCvOBKnCCne8SexNWA==}
+    peerDependencies:
+      tslib: ^2.3.0
+
+  '@line/liff@2.32.1':
+    resolution: {integrity: sha512-HVuHpf1REQztfkEHmuJ3gXBmx/8PdVIuDXwshZs0CvUasmRh6N/eEug0wnrZbpXgtw0LahdkqKwXkB3465Y5uA==}
+
+  '@noble/ciphers@2.4.0':
+    resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/hashes@2.4.0':
+    resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/hashes@2.5.0':
+    resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
+    engines: {node: '>= 20.19.0'}
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
@@ -796,6 +1157,18 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
+  '@tanstack/query-core@5.108.7':
+    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
+
+  '@tanstack/react-query@5.108.7':
+    resolution: {integrity: sha512-vM3UWn7Q+0GYWrYl3ijwJMr6M77tbZfxNZjnsgT2yYAbr3D5jL7JqfLS/yWCICeAc3TWLCIvshTxH0i3+vqL5A==}
+    peerDependencies:
+      '@types/react': ^18 || ^19
+      react: ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   '@types/d3-array@3.0.3':
     resolution: {integrity: sha512-Reoy+pKnvsksN0lQUlcH6dOGjRZ/3WRwXR//m+/8lt1BXeI4xyaUZoqULNjyXXRuh0Mj4LNpkCvhUpQlY3X5xQ==}
 
@@ -840,6 +1213,9 @@ packages:
 
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
+
+  '@types/qrcode@1.5.6':
+    resolution: {integrity: sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==}
 
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
@@ -1023,9 +1399,84 @@ packages:
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
 
+  ansi-regex@5.0.1:
+    resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
+    engines: {node: '>=8'}
+
+  ansi-styles@4.3.0:
+    resolution: {integrity: sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==}
+    engines: {node: '>=8'}
+
   aws-ssl-profiles@1.1.2:
     resolution: {integrity: sha512-NZKeq9AfyQvEeNlN0zSYAaWrmBffJh3IELMZfRpJVWgrpEbtEpnjvzqBPf+mxoI287JohRDoa+/nsfqqiZmF6g==}
     engines: {node: '>= 6.0.0'}
+
+  better-auth@1.7.30:
+    resolution: {integrity: sha512-bUt7ZTJzSMkfWRclG1BQavhI4JQnPyucsnL35e27se8n6hUcr7j08oZ7bO4jiT7A58D/4iQLF0d4+u2i/0ifeA==}
+    peerDependencies:
+      '@lynx-js/react': '*'
+      '@prisma/client': ^5.0.0 || ^6.0.0 || ^7.0.0
+      '@sveltejs/kit': ^2.0.0 || ^3.0.0
+      '@tanstack/react-start': ^1.0.0
+      '@tanstack/solid-start': ^1.0.0
+      drizzle-kit: '>=0.31.4 || >=1.0.0-beta.1'
+      drizzle-orm: ^0.45.2 || >=1.0.0-rc.1 <2.0.0
+      mongodb: ^6.0.0 || ^7.0.0
+      mysql2: ^3.0.0
+      next: ^14.0.0 || ^15.0.0 || ^16.0.0
+      pg: ^8.0.0
+      prisma: ^5.0.0 || ^6.0.0 || ^7.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+      solid-js: ^1.0.0
+      svelte: ^4.0.0 || ^5.0.0
+      vitest: ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0
+      vue: ^3.0.0
+    peerDependenciesMeta:
+      '@lynx-js/react':
+        optional: true
+      '@prisma/client':
+        optional: true
+      '@sveltejs/kit':
+        optional: true
+      '@tanstack/react-start':
+        optional: true
+      '@tanstack/solid-start':
+        optional: true
+      drizzle-kit:
+        optional: true
+      drizzle-orm:
+        optional: true
+      mongodb:
+        optional: true
+      mysql2:
+        optional: true
+      next:
+        optional: true
+      pg:
+        optional: true
+      prisma:
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+      solid-js:
+        optional: true
+      svelte:
+        optional: true
+      vitest:
+        optional: true
+      vue:
+        optional: true
+
+  better-call@1.4.6:
+    resolution: {integrity: sha512-tJ3lkMFeQProwiuZiQApwgVmYmBfXM4sAP7HxMsnAFtl4NWZhamG+RGoMNgHwGYkmcB+3eWyo3vgt4sWUUSdQA==}
+    peerDependencies:
+      zod: ^4.0.0
+    peerDependenciesMeta:
+      zod:
+        optional: true
 
   better-result@2.10.0:
     resolution: {integrity: sha512-oQhh0y1qo2/ZKdAAEvHZAqKKiHOFU5k/bW96fE2ScgQOVkJRiHwB+nOS1SgFsYqRlxMDWvefXi9Q3px7QvgNDw==}
@@ -1038,6 +1489,10 @@ packages:
       magicast:
         optional: true
 
+  camelcase@5.3.1:
+    resolution: {integrity: sha512-L28STB170nwWS63UjtlEOE3dldQApaJXZkOI1uMFfzf3rRuPegHaHesyee+YxQ+W6SvRDQV6UrdOdRiR153wJg==}
+    engines: {node: '>=6'}
+
   chokidar@5.0.0:
     resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
     engines: {node: '>= 20.19.0'}
@@ -1045,11 +1500,25 @@ packages:
   classnames@2.5.1:
     resolution: {integrity: sha512-saHYOzhIQs6wy2sVxTM6bUDsQO4F50V9RQ22qBpEdCW+I+/Wmke2HOl6lS6dTpdxVhb88/I6+Hs+438c3lfUow==}
 
+  cliui@6.0.0:
+    resolution: {integrity: sha512-t6wbgtoCXvAzst7QgXxJYqPt0usEfbgQdftEPbLL/cvv6HPE5VgvqCuAIDR0NgU52ds6rFwqrgakNLrHEjCbrQ==}
+
+  color-convert@2.0.1:
+    resolution: {integrity: sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==}
+    engines: {node: '>=7.0.0'}
+
+  color-name@1.1.4:
+    resolution: {integrity: sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==}
+
   confbox@0.2.4:
     resolution: {integrity: sha512-ysOGlgTFbN2/Y6Cg3Iye8YKulHw+R2fNXHrgSmXISQdMnomY6eNDprVdW9R5xBguEqI954+S6709UyiO7B+6OQ==}
 
   confbox@0.3.2:
     resolution: {integrity: sha512-ZUAKhKlkCOrIGKc8cj7zek9s9z1mveHif/25nUshI2BzCRzF7KH7KHa+Lnh2ubq+e1tIlaFuP763mzW4qVoehg==}
+
+  cookie@1.1.1:
+    resolution: {integrity: sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==}
+    engines: {node: '>=18'}
 
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
@@ -1110,6 +1579,10 @@ packages:
     resolution: {integrity: sha512-VqKjzBLejbSMT4IgbmVgDjpkYrNWUYJnbCGo874u7MMKIWsILRX+OpX/gTk8MqjpT1A/c6HY2dCA77ZN0lkQ2Q==}
     engines: {node: '>=12'}
 
+  decamelize@1.2.0:
+    resolution: {integrity: sha512-z2S+W9X73hAUUki+N+9Za2lBlun89zigOyGrsax+KUQ6wKW4ZoWpEYBkGhQjwAjjDCkWxhY0VKEhk8wzY7F5cA==}
+    engines: {node: '>=0.10.0'}
+
   deepmerge-ts@8.0.2:
     resolution: {integrity: sha512-uqbvqLUMrc6p0MO+WBRtTxY55hmyh94WRwI5a++PZe54X+bfVh59FSN7uWCBCW1CCVjzjnrwzfI8zidE2obMMw==}
     engines: {node: '>=16.9.0'}
@@ -1127,6 +1600,9 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
+  dijkstrajs@1.0.3:
+    resolution: {integrity: sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==}
+
   dotenv@17.4.2:
     resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
     engines: {node: '>=12'}
@@ -1136,6 +1612,9 @@ packages:
 
   elkjs@0.11.1:
     resolution: {integrity: sha512-zxxR9k+rx5ktMwT/FwyLdPCrq7xN6e4VGGHH8hA01vVYKjTFik7nHOxBnAYtrgYUB1RpAiLvA1/U2YraWxyKKg==}
+
+  emoji-regex@8.0.0:
+    resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
 
   empathic@2.0.0:
     resolution: {integrity: sha512-i6UzDscO/XfAcNYD75CfICkmfLedpyPDdozrLMmQc5ORaQcdMoc21OnlEylMIqI7U8eniKrPMxxtj8k0vhmJhA==}
@@ -1186,6 +1665,10 @@ packages:
     resolution: {integrity: sha512-f2JHn75x2JlwUwLenZypgczR7YWMb/uO9BvUXtus+JMgkbIkLADd38cI4EiV+OQqrGo1Zlq6V8wnqMJ8e62wUQ==}
     engines: {node: '>=20'}
 
+  find-up@4.1.0:
+    resolution: {integrity: sha512-PpOwAdQ/YlXQ2vj8a3h8IipDuYRi3wceVQQGYWxNINccq40Anw7BlsEXCMbt1Zt+OLA6Fq9suIpIWD0OsnISlw==}
+    engines: {node: '>=8'}
+
   foreground-child@3.3.1:
     resolution: {integrity: sha512-gIXjKqtFuWEgzFRJA9WCQeSJLZDjgJUOMCMzxtvFq/37KojM1BFGufqsCy0r4qSQmYLsZYMeyRqzIWOMup03sw==}
     engines: {node: '>=14'}
@@ -1197,6 +1680,10 @@ packages:
 
   generate-function@2.3.1:
     resolution: {integrity: sha512-eeB5GfMNeevm/GRYq20ShmsaGcmI81kIX2K9XQx5miC8KdHaC6Jm0qQ8ZNeGOi7wYB8OsdxKs+Y2oVuTFuVwKQ==}
+
+  get-caller-file@2.0.5:
+    resolution: {integrity: sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==}
+    engines: {node: 6.* || 8.* || >= 10.*}
 
   get-port-please@3.2.0:
     resolution: {integrity: sha512-I9QVvBw5U/hw3RmWpYKRumUeaDgxTPd401x364rLmWBJcOQ753eov1eTgzDqRG9bqFIfDc7gfzcQEWrUri3o1A==}
@@ -1226,6 +1713,10 @@ packages:
     resolution: {integrity: sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg==}
     engines: {node: '>=12'}
 
+  is-fullwidth-code-point@3.0.0:
+    resolution: {integrity: sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==}
+    engines: {node: '>=8'}
+
   is-property@1.0.2:
     resolution: {integrity: sha512-Ks/IoX00TtClbGQr4TWXemAnktAQvYB7HzcCxDGqEZU6oCmb2INHuOoKxbtR+HFkmYWBKv/dOZtGRiAjDhj92g==}
 
@@ -1236,8 +1727,15 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
+
   json-schema-traverse@1.0.0:
     resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
+
+  kysely@0.29.9:
+    resolution: {integrity: sha512-K48ErswC3MlIcBqR0pYIIEl+n9rIgwxgzaM1FxKHMXn7egxr1NHj7bCeF98mXl9A3/QoL5I7mo5S/mLXgeDgGA==}
+    engines: {node: '>=22.0.0'}
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -1313,6 +1811,10 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
+  locate-path@5.0.0:
+    resolution: {integrity: sha512-t7hw9pI+WvuwNJXwk5zVHpyhIqzg2qTlklJOf0mVxGSbe3Fp2VieZcduNYjaLDoy6p9uGpQEGWG87WpMKlNq8g==}
+    engines: {node: '>=8'}
+
   lodash@4.18.1:
     resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
 
@@ -1341,6 +1843,10 @@ packages:
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
+  nanostores@1.5.5:
+    resolution: {integrity: sha512-FixtE239Gl6Gz0ZGCK0WzvNwObNCIwVT+L7zQcf1QgcA6AzBxblzqe9OT88qiucNkhsjSOqiogSaF5jVbJiqSA==}
+    engines: {node: ^20.0.0 || >=22.0.0}
+
   napi-windows-process-start-time@0.1.0:
     resolution: {integrity: sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw==}
     engines: {node: '>=20'}
@@ -1349,6 +1855,25 @@ packages:
 
   ohash@2.0.12:
     resolution: {integrity: sha512-65S/5gk9YSsaRjcyf7Nfa6h/d3E8/1gslpXfI4W7Dxn/oap8IKRuNT5VXkLQ1YFKIEg4apRY4Pj6aiwFzrDdmw==}
+
+  otpauth@9.6.0:
+    resolution: {integrity: sha512-qQXHTxcXohDhQjF1ZEbUVEpTIssFL2rd+2kHfw/McIVCbTLD6qAsbTCQxpXRLyeyUw6Ipjpykw4dWZL/zfIVqA==}
+
+  p-limit@2.3.0:
+    resolution: {integrity: sha512-//88mFWSJx8lxCzwdAABTJL2MyWB12+eIY7MDL2SqLmAkeKU9qxRvWuSyTjm3FUmpBEMuFfckAIqEaVGUDxb6w==}
+    engines: {node: '>=6'}
+
+  p-locate@4.1.0:
+    resolution: {integrity: sha512-R79ZZ/0wAxKGu3oYMlz8jy/kbhsNrS7SKZ7PxEHBgJ5+F2mtFW2fK2cOtBh1cHYkQsbzFV7I+EoRKe6Yt0oK7A==}
+    engines: {node: '>=8'}
+
+  p-try@2.2.0:
+    resolution: {integrity: sha512-R4nPAVTAU0B9D35/Gk3uJf/7XYbQcyohSKdvAxIRSNghFl4e71hVoGnBNQz9cWaXxO2I10KTC+3jMdvvoKw6dQ==}
+    engines: {node: '>=6'}
+
+  path-exists@4.0.0:
+    resolution: {integrity: sha512-ak9Qy5Q7jYb2Wwcey5Fpvg2KoAc/ZIhLSLOSBmRmygPsGwkVVt0fZa0qrtMz+m6tJTAHfZQ8FnmB4MG4LWy7/w==}
+    engines: {node: '>=8'}
 
   path-key@3.1.1:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
@@ -1404,6 +1929,10 @@ packages:
   pkg-types@2.4.0:
     resolution: {integrity: sha512-07Fys7iVx0X6TcviMOgogM1Lk33ZyqOezMnU79S+kffWqwolG/5W9V8EgQSeYCIfFTYVgssRbnH630Oa2+soBA==}
 
+  pngjs@5.0.0:
+    resolution: {integrity: sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw==}
+    engines: {node: '>=10.13.0'}
+
   postcss@8.5.34:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
@@ -1451,6 +1980,11 @@ packages:
   pure-rand@6.1.0:
     resolution: {integrity: sha512-bVWawvoZoBYpp6yIoQtQXHZjmz35RSVHnUOTefl8Vcjr8snTPY1wnpSPMWekcFwbxI6gtmT7rSYPFvz71ldiOA==}
 
+  qrcode@1.5.4:
+    resolution: {integrity: sha512-1ca71Zgiu6ORjHqFBDpnSMTR2ReToX4l1Au1VFLyVeBTFavzQnv5JxMFr3ukHVKpSrSA2MCk0lNJSykjUfz7Zg==}
+    engines: {node: '>=10.13.0'}
+    hasBin: true
+
   rc9@3.1.0:
     resolution: {integrity: sha512-ufjkNVzbRHKcCOmTahZkmVsyc3W+MSk3jY03m+a7tGHkIsdVMG9l10/3HvFbWkkKzY5VFp3pkRsIo/UYgmFL7Q==}
 
@@ -1458,6 +1992,19 @@ packages:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
     peerDependencies:
       react: ^19.3.1
+
+  react-router@7.18.7:
+    resolution: {integrity: sha512-nXl672FFobymVY/Ywbo0DnlXV/+VXOB5pOslCeuVqoegwwL7sau2yASdyGoWHvPRxAoqUBrAiFZRdli4nT7Wow==}
+    engines: {node: '>=20.0.0'}
+    peerDependencies:
+      '@types/react': '>=18'
+      react: '>=18'
+      react-dom: '>=18'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      react-dom:
+        optional: true
 
   react@19.3.1:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
@@ -1470,9 +2017,16 @@ packages:
   remeda@2.33.4:
     resolution: {integrity: sha512-ygHswjlc/opg2VrtiYvUOPLjxjtdKvjGz1/plDhkG66hjNjFr1xmfrs2ClNFo/E6TyUFiwYNh53bKV26oBoMGQ==}
 
+  require-directory@2.1.1:
+    resolution: {integrity: sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==}
+    engines: {node: '>=0.10.0'}
+
   require-from-string@2.0.2:
     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
     engines: {node: '>=0.10.0'}
+
+  require-main-filename@2.0.0:
+    resolution: {integrity: sha512-NKN5kMDylKuldxYLSUfrbo5Tuzh4hd+2E8NPPX02mZtn1VuREQToYe/ZdlJy+J3uCpfaiGF05e7B8W0iXbQHmg==}
 
   ret@0.5.1:
     resolution: {integrity: sha512-Z/nyvABwcRnRD2mMP7Kz6G1dFZZqX1mNErOnxF42OCQKE07b9k9hK9SQxHL3LFEZUdzQaLM4dId1E/E6Vm4WhA==}
@@ -1490,6 +2044,9 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
+  rou3@0.9.2:
+    resolution: {integrity: sha512-3SOzvaAg8rkHrXtRjpCvCvbyO5to9oOO27Z/XqHEYXfMRVSw/qMIVdmaOk9W2lcRLtR6dlqTjo9hDeJk70QBYQ==}
+
   safe-regex2@5.1.2:
     resolution: {integrity: sha512-tAtCGFPPP02VroDVzp4daGi6bC7jWG+41D47GKf18FeH/ubvKQHT9VmhAkvtjNOmJwqtApzWeUpEhkyEYULvmw==}
     hasBin: true
@@ -1499,6 +2056,15 @@ packages:
 
   scheduler@0.28.0:
     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
+
+  set-blocking@2.0.0:
+    resolution: {integrity: sha512-KiKBS8AnWGEyLzofFfmvKwpdPzqiy16LvQfK3yv/fVH7Bj13/wl3JSR1J+rfgRE9q7xUJK4qvgS8raSOeLUehw==}
+
+  set-cookie-parser@2.7.3:
+    resolution: {integrity: sha512-irZHtTqurLna57KQG/s+fzOwv/J6XSH4cs8M/vsrY3uCaQ3S6+QJguAH0WdN47SXlk82voMZ4naWMQf8fdEoIg==}
+
+  set-cookie-parser@3.2.3:
+    resolution: {integrity: sha512-bDO7NdAkLprNt3BNl3LAh0oVnOS5+WspzxOxiboo7vRIyTqj2pvFmNWYEFynSGQgpJ+7yG/9nc/aSG20UDBUpg==}
 
   shebang-command@2.0.0:
     resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
@@ -1530,6 +2096,14 @@ packages:
   std-env@3.10.0:
     resolution: {integrity: sha512-5GS12FdOZNliM5mAOxFRg7Ir0pWz8MdpYm6AY6VPkGpbA7ZzmbzNcBJQ0GPvvyWgcY7QAhCgf9Uy89I03faLkg==}
 
+  string-width@4.2.3:
+    resolution: {integrity: sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==}
+    engines: {node: '>=8'}
+
+  strip-ansi@6.0.1:
+    resolution: {integrity: sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==}
+    engines: {node: '>=8'}
+
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
 
@@ -1537,9 +2111,15 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
+  tiny-sha256@1.0.2:
+    resolution: {integrity: sha512-IdsPtu8eJ0SwuCWUFm2euFH3jJvtpGQC0VpZNZlqxRvQ2zGvSjbXDO+4T8Rm5ETsmCQHHvKUGds69bJYrlb3Tg==}
+
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
+
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
   tsx@4.23.15:
     resolution: {integrity: sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw==}
@@ -1605,14 +2185,35 @@ packages:
       yaml:
         optional: true
 
+  whatwg-fetch@3.6.20:
+    resolution: {integrity: sha512-EqhiFU6daOA8kpjOWTL0olhVOF3i7OrFzSYiGsEMB8GcXS+RrzauAERX65xMeNWVqxA6HXH2m69Z9LaKKdisfg==}
+
+  which-module@2.0.1:
+    resolution: {integrity: sha512-iBdZ57RDvnOR9AGBhML2vFZf7h8vmBjhoaZqODJBFWHVtKkDmKuHai3cx5PgVMrX5YDNp27AofYbAwctSS+vhQ==}
+
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
     engines: {node: '>= 8'}
     hasBin: true
 
+  wrap-ansi@6.2.0:
+    resolution: {integrity: sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==}
+    engines: {node: '>=8'}
+
   xtend@4.0.2:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
     engines: {node: '>=0.4'}
+
+  y18n@4.0.3:
+    resolution: {integrity: sha512-JKhqTOwSrqNA1NY5lSztJ1GrBiUodLMmIZuLiDaMRJ+itFd+ABVE8XBjOvIWL+rSqNDC74LCSFmlb/U4UZ4hJQ==}
+
+  yargs-parser@18.1.3:
+    resolution: {integrity: sha512-o50j0JeToy/4K6OZcaQmW6lyXXKhq7csREXcDwk2omFPJEwUNOVtJKvmDr9EI1fAJZUyZcRF7kxGBWmRXudrCQ==}
+    engines: {node: '>=6'}
+
+  yargs@15.4.1:
+    resolution: {integrity: sha512-aePbxDmcYW++PaqBsJ+HYUFwCdv4LVvdnhBy78E57PIor8/OVvhMrADFFEDh8DHDFRv/O9i3lPhsENjO7QX0+A==}
+    engines: {node: '>=8'}
 
   zeptomatch@2.1.0:
     resolution: {integrity: sha512-KiGErG2J0G82LSpniV0CtIzjlJ10E04j02VOudJsPyPwNZgGnRKQy7I1R7GMyg/QswnE4l7ohSGrQbQbjXPPDA==}
@@ -1621,6 +2222,59 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5)':
+    dependencies:
+      '@better-auth/utils': 0.5.2
+      '@better-fetch/fetch': 1.3.3
+      '@standard-schema/spec': 1.1.0
+      better-call: 1.4.6(zod@4.6.7)
+      jose: 6.3.1
+      kysely: 0.29.9
+      nanostores: 1.5.5
+      zod: 4.6.7
+
+  '@better-auth/drizzle-adapter@1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)':
+    dependencies:
+      '@better-auth/core': 1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5)
+      '@better-auth/utils': 0.5.2
+
+  '@better-auth/kysely-adapter@1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(kysely@0.29.9)':
+    dependencies:
+      '@better-auth/core': 1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5)
+      '@better-auth/utils': 0.5.2
+    optionalDependencies:
+      kysely: 0.29.9
+
+  '@better-auth/memory-adapter@1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)':
+    dependencies:
+      '@better-auth/core': 1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5)
+      '@better-auth/utils': 0.5.2
+
+  '@better-auth/mongo-adapter@1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)':
+    dependencies:
+      '@better-auth/core': 1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5)
+      '@better-auth/utils': 0.5.2
+
+  '@better-auth/prisma-adapter@1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))':
+    dependencies:
+      '@better-auth/core': 1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5)
+      '@better-auth/utils': 0.5.2
+    optionalDependencies:
+      '@prisma/client': 7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
+      prisma: 7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+
+  '@better-auth/telemetry@1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)':
+    dependencies:
+      '@better-auth/core': 1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5)
+      '@better-auth/utils': 0.5.2
+      '@better-fetch/fetch': 1.3.3
+
+  '@better-auth/utils@0.5.2':
+    dependencies:
+      '@noble/hashes': 2.5.0
+
+  '@better-fetch/fetch@1.3.3': {}
 
   '@electric-sql/pglite-socket@0.1.3(@electric-sql/pglite@0.4.3)':
     dependencies:
@@ -1732,6 +2386,538 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@liff/activity@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/native-bridge': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/add-to-home-screen@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/open-window': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/analytics@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/core': 2.32.1(tslib@2.9.1)
+      '@liff/get-profile': 2.32.1(tslib@2.9.1)
+      '@liff/get-version': 2.32.1(tslib@2.9.1)
+      '@liff/is-logged-in': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/calendar@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/native-bridge': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/check-availability@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/get-version': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/close-window@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/native-bridge': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/consts@2.32.1(tslib@2.9.1)':
+    dependencies:
+      tslib: 2.9.1
+
+  '@liff/core@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/get-version': 2.32.1(tslib@2.9.1)
+      '@liff/init': 2.32.1(tslib@2.9.1)
+      '@liff/native-bridge': 2.32.1(tslib@2.9.1)
+      '@liff/ready': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/create-shortcut-on-home-screen@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/open-window': 2.32.1(tslib@2.9.1)
+      '@liff/permanent-link': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/extensions@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/add-to-home-screen': 2.32.1(tslib@2.9.1)
+      '@liff/check-availability': 2.32.1(tslib@2.9.1)
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/get-advertising-id': 2.32.1(tslib@2.9.1)
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      '@liff/scan-code': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/util': 2.32.1(tslib@2.9.1)
+    transitivePeerDependencies:
+      - tslib
+
+  '@liff/get-advertising-id@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/types': 2.32.1
+      tslib: 2.9.1
+
+  '@liff/get-app-language@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/get-friendship@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/permission': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/get-language@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/get-line-version@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/get-origins@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/get-os@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/get-profile@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/permission': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/get-version@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/hooks@2.32.1(tslib@2.9.1)':
+    dependencies:
+      tslib: 2.9.1
+
+  '@liff/i18n@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/iap@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/native-bridge': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/init@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/check-availability': 2.32.1(tslib@2.9.1)
+      '@liff/close-window': 2.32.1(tslib@2.9.1)
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/extensions': 2.32.1(tslib@2.9.1)
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/hooks': 2.32.1(tslib@2.9.1)
+      '@liff/i18n': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/is-logged-in': 2.32.1(tslib@2.9.1)
+      '@liff/is-sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      '@liff/login': 2.32.1(tslib@2.9.1)
+      '@liff/logout': 2.32.1(tslib@2.9.1)
+      '@liff/message-bus': 2.32.1(tslib@2.9.1)
+      '@liff/native-bridge': 2.32.1(tslib@2.9.1)
+      '@liff/permanent-link': 2.32.1(tslib@2.9.1)
+      '@liff/ready': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      '@liff/verify-id-token': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/is-api-available@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/is-logged-in': 2.32.1(tslib@2.9.1)
+      '@liff/is-sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/is-in-client@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/is-logged-in@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/is-sub-window@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/liff-types@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/activity': 2.32.1(tslib@2.9.1)
+      '@liff/analytics': 2.32.1(tslib@2.9.1)
+      '@liff/calendar': 2.32.1(tslib@2.9.1)
+      '@liff/close-window': 2.32.1(tslib@2.9.1)
+      '@liff/create-shortcut-on-home-screen': 2.32.1(tslib@2.9.1)
+      '@liff/get-app-language': 2.32.1(tslib@2.9.1)
+      '@liff/get-friendship': 2.32.1(tslib@2.9.1)
+      '@liff/get-language': 2.32.1(tslib@2.9.1)
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-origins': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/get-profile': 2.32.1(tslib@2.9.1)
+      '@liff/get-version': 2.32.1(tslib@2.9.1)
+      '@liff/i18n': 2.32.1(tslib@2.9.1)
+      '@liff/iap': 2.32.1(tslib@2.9.1)
+      '@liff/init': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/is-logged-in': 2.32.1(tslib@2.9.1)
+      '@liff/is-sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/login': 2.32.1(tslib@2.9.1)
+      '@liff/logout': 2.32.1(tslib@2.9.1)
+      '@liff/native-bridge': 2.32.1(tslib@2.9.1)
+      '@liff/open-window': 2.32.1(tslib@2.9.1)
+      '@liff/permanent-link': 2.32.1(tslib@2.9.1)
+      '@liff/permission': 2.32.1(tslib@2.9.1)
+      '@liff/ready': 2.32.1(tslib@2.9.1)
+      '@liff/request-friendship': 2.32.1(tslib@2.9.1)
+      '@liff/scan-code-v2': 2.32.1(tslib@2.9.1)
+      '@liff/send-messages': 2.32.1(tslib@2.9.1)
+      '@liff/share-target-picker': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/logger@2.32.1(tslib@2.9.1)':
+    dependencies:
+      tslib: 2.9.1
+
+  '@liff/login@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/get-version': 2.32.1(tslib@2.9.1)
+      '@liff/hooks': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/is-sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tiny-sha256: 1.0.2
+      tslib: 2.9.1
+
+  '@liff/logout@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/message-bus@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/native-bridge@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/open-window@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/native-bridge': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/permanent-link@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/permission@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      '@liff/verify-id-token': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/ready@2.32.1(tslib@2.9.1)':
+    dependencies:
+      tslib: 2.9.1
+
+  '@liff/request-friendship@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/scan-code-v2@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/scan-code@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/types': 2.32.1
+      tslib: 2.9.1
+
+  '@liff/send-messages@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/permission': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/server-api@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/share-target-picker@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/analytics': 2.32.1(tslib@2.9.1)
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/is-logged-in': 2.32.1(tslib@2.9.1)
+      '@liff/is-sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      '@liff/send-messages': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      '@liff/window-postmessage': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/store@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/types': 2.32.1
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/sub-window@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/close-window': 2.32.1(tslib@2.9.1)
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/is-sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      '@liff/message-bus': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/types@2.32.1': {}
+
+  '@liff/use@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/hooks': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/util@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/verify-id-token@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@liff/window-postmessage@2.32.1(tslib@2.9.1)':
+    dependencies:
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/logger': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+
+  '@line/liff@2.32.1':
+    dependencies:
+      '@liff/activity': 2.32.1(tslib@2.9.1)
+      '@liff/analytics': 2.32.1(tslib@2.9.1)
+      '@liff/calendar': 2.32.1(tslib@2.9.1)
+      '@liff/close-window': 2.32.1(tslib@2.9.1)
+      '@liff/consts': 2.32.1(tslib@2.9.1)
+      '@liff/core': 2.32.1(tslib@2.9.1)
+      '@liff/create-shortcut-on-home-screen': 2.32.1(tslib@2.9.1)
+      '@liff/extensions': 2.32.1(tslib@2.9.1)
+      '@liff/get-app-language': 2.32.1(tslib@2.9.1)
+      '@liff/get-friendship': 2.32.1(tslib@2.9.1)
+      '@liff/get-language': 2.32.1(tslib@2.9.1)
+      '@liff/get-line-version': 2.32.1(tslib@2.9.1)
+      '@liff/get-origins': 2.32.1(tslib@2.9.1)
+      '@liff/get-os': 2.32.1(tslib@2.9.1)
+      '@liff/get-profile': 2.32.1(tslib@2.9.1)
+      '@liff/get-version': 2.32.1(tslib@2.9.1)
+      '@liff/hooks': 2.32.1(tslib@2.9.1)
+      '@liff/i18n': 2.32.1(tslib@2.9.1)
+      '@liff/iap': 2.32.1(tslib@2.9.1)
+      '@liff/init': 2.32.1(tslib@2.9.1)
+      '@liff/is-api-available': 2.32.1(tslib@2.9.1)
+      '@liff/is-in-client': 2.32.1(tslib@2.9.1)
+      '@liff/is-logged-in': 2.32.1(tslib@2.9.1)
+      '@liff/is-sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/liff-types': 2.32.1(tslib@2.9.1)
+      '@liff/login': 2.32.1(tslib@2.9.1)
+      '@liff/logout': 2.32.1(tslib@2.9.1)
+      '@liff/native-bridge': 2.32.1(tslib@2.9.1)
+      '@liff/open-window': 2.32.1(tslib@2.9.1)
+      '@liff/permanent-link': 2.32.1(tslib@2.9.1)
+      '@liff/permission': 2.32.1(tslib@2.9.1)
+      '@liff/ready': 2.32.1(tslib@2.9.1)
+      '@liff/request-friendship': 2.32.1(tslib@2.9.1)
+      '@liff/scan-code-v2': 2.32.1(tslib@2.9.1)
+      '@liff/send-messages': 2.32.1(tslib@2.9.1)
+      '@liff/server-api': 2.32.1(tslib@2.9.1)
+      '@liff/share-target-picker': 2.32.1(tslib@2.9.1)
+      '@liff/store': 2.32.1(tslib@2.9.1)
+      '@liff/sub-window': 2.32.1(tslib@2.9.1)
+      '@liff/use': 2.32.1(tslib@2.9.1)
+      '@liff/util': 2.32.1(tslib@2.9.1)
+      tslib: 2.9.1
+      whatwg-fetch: 3.6.20
+
+  '@noble/ciphers@2.4.0': {}
+
+  '@noble/hashes@2.4.0': {}
+
+  '@noble/hashes@2.5.0': {}
 
   '@oxc-project/types@0.160.0': {}
 
@@ -2019,6 +3205,15 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
 
+  '@tanstack/query-core@5.108.7': {}
+
+  '@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1)':
+    dependencies:
+      '@tanstack/query-core': 5.108.7
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.3
+
   '@types/d3-array@3.0.3': {}
 
   '@types/d3-color@3.1.0': {}
@@ -2062,6 +3257,10 @@ snapshots:
       '@types/node': 24.19.4
       pg-protocol: 1.16.1
       pg-types: 2.2.0
+
+  '@types/qrcode@1.5.6':
+    dependencies:
+      '@types/node': 24.19.4
 
   '@types/react-dom@19.3.0(@types/react@19.3.3)':
     dependencies:
@@ -2220,7 +3419,51 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
+  ansi-regex@5.0.1: {}
+
+  ansi-styles@4.3.0:
+    dependencies:
+      color-convert: 2.0.1
+
   aws-ssl-profiles@1.1.2: {}
+
+  better-auth@1.7.30(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(mysql2@3.24.4(@types/node@24.19.4))(pg@8.23.1)(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      '@better-auth/core': 1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5)
+      '@better-auth/drizzle-adapter': 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)
+      '@better-auth/kysely-adapter': 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(kysely@0.29.9)
+      '@better-auth/memory-adapter': 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)
+      '@better-auth/mongo-adapter': 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)
+      '@better-auth/prisma-adapter': 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))
+      '@better-auth/telemetry': 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)
+      '@better-auth/utils': 0.5.2
+      '@better-fetch/fetch': 1.3.3
+      '@noble/ciphers': 2.4.0
+      '@noble/hashes': 2.5.0
+      better-call: 1.4.6(zod@4.6.7)
+      defu: 6.1.7
+      jose: 6.3.1
+      kysely: 0.29.9
+      nanostores: 1.5.5
+      zod: 4.6.7
+    optionalDependencies:
+      '@prisma/client': 7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
+      mysql2: 3.24.4(@types/node@24.19.4)
+      pg: 8.23.1
+      prisma: 7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  better-call@1.4.6(zod@4.6.7):
+    dependencies:
+      '@better-auth/utils': 0.5.2
+      '@better-fetch/fetch': 1.3.3
+      rou3: 0.9.2
+      set-cookie-parser: 3.2.3
+    optionalDependencies:
+      zod: 4.6.7
 
   better-result@2.10.0: {}
 
@@ -2239,15 +3482,31 @@ snapshots:
       pkg-types: 2.4.0
       rc9: 3.1.0
 
+  camelcase@5.3.1: {}
+
   chokidar@5.0.0:
     dependencies:
       readdirp: 5.1.1
 
   classnames@2.5.1: {}
 
+  cliui@6.0.0:
+    dependencies:
+      string-width: 4.2.3
+      strip-ansi: 6.0.1
+      wrap-ansi: 6.2.0
+
+  color-convert@2.0.1:
+    dependencies:
+      color-name: 1.1.4
+
+  color-name@1.1.4: {}
+
   confbox@0.2.4: {}
 
   confbox@0.3.2: {}
+
+  cookie@1.1.1: {}
 
   cross-spawn@7.1.2:
     dependencies:
@@ -2305,6 +3564,8 @@ snapshots:
     dependencies:
       d3-array: 3.2.4
 
+  decamelize@1.2.0: {}
+
   deepmerge-ts@8.0.2: {}
 
   defu@6.1.7: {}
@@ -2317,6 +3578,8 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
+  dijkstrajs@1.0.3: {}
+
   dotenv@17.4.2: {}
 
   effect@3.20.0:
@@ -2325,6 +3588,8 @@ snapshots:
       fast-check: 3.23.2
 
   elkjs@0.11.1: {}
+
+  emoji-regex@8.0.0: {}
 
   empathic@2.0.0: {}
 
@@ -2390,6 +3655,11 @@ snapshots:
       fast-querystring: 1.1.2
       safe-regex2: 5.1.2
 
+  find-up@4.1.0:
+    dependencies:
+      locate-path: 5.0.0
+      path-exists: 4.0.0
+
   foreground-child@3.3.1:
     dependencies:
       cross-spawn: 7.1.2
@@ -2401,6 +3671,8 @@ snapshots:
   generate-function@2.3.1:
     dependencies:
       is-property: 1.0.2
+
+  get-caller-file@2.0.5: {}
 
   get-port-please@3.2.0: {}
 
@@ -2420,13 +3692,19 @@ snapshots:
 
   internmap@2.0.3: {}
 
+  is-fullwidth-code-point@3.0.0: {}
+
   is-property@1.0.2: {}
 
   isexe@2.0.0: {}
 
   jiti@2.7.0: {}
 
+  jose@6.3.1: {}
+
   json-schema-traverse@1.0.0: {}
+
+  kysely@0.29.9: {}
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -2477,6 +3755,10 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
+  locate-path@5.0.0:
+    dependencies:
+      p-locate: 4.1.0
+
   lodash@4.18.1: {}
 
   long@5.3.2: {}
@@ -2504,10 +3786,28 @@ snapshots:
 
   nanoid@3.3.20: {}
 
+  nanostores@1.5.5: {}
+
   napi-windows-process-start-time@0.1.0:
     optional: true
 
   ohash@2.0.12: {}
+
+  otpauth@9.6.0:
+    dependencies:
+      '@noble/hashes': 2.4.0
+
+  p-limit@2.3.0:
+    dependencies:
+      p-try: 2.2.0
+
+  p-locate@4.1.0:
+    dependencies:
+      p-limit: 2.3.0
+
+  p-try@2.2.0: {}
+
+  path-exists@4.0.0: {}
 
   path-key@3.1.1: {}
 
@@ -2560,6 +3860,8 @@ snapshots:
       exsolve: 1.2.0
       pathe: 2.0.3
 
+  pngjs@5.0.0: {}
+
   postcss@8.5.34:
     dependencies:
       nanoid: 3.3.20
@@ -2606,6 +3908,12 @@ snapshots:
 
   pure-rand@6.1.0: {}
 
+  qrcode@1.5.4:
+    dependencies:
+      dijkstrajs: 1.0.3
+      pngjs: 5.0.0
+      yargs: 15.4.1
+
   rc9@3.1.0:
     dependencies:
       defu: 6.1.7
@@ -2616,13 +3924,26 @@ snapshots:
       react: 19.3.1
       scheduler: 0.28.0
 
+  react-router@7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      cookie: 1.1.1
+      react: 19.3.1
+      set-cookie-parser: 2.7.3
+    optionalDependencies:
+      '@types/react': 19.3.3
+      react-dom: 19.3.1(react@19.3.1)
+
   react@19.3.1: {}
 
   readdirp@5.1.1: {}
 
   remeda@2.33.4: {}
 
+  require-directory@2.1.1: {}
+
   require-from-string@2.0.2: {}
+
+  require-main-filename@2.0.0: {}
 
   ret@0.5.1: {}
 
@@ -2652,6 +3973,8 @@ snapshots:
       '@rolldown/binding-win32-arm64-msvc': 1.3.4
       '@rolldown/binding-win32-x64-msvc': 1.3.4
 
+  rou3@0.9.2: {}
+
   safe-regex2@5.1.2:
     dependencies:
       ret: 0.5.1
@@ -2659,6 +3982,12 @@ snapshots:
   safer-buffer@2.1.2: {}
 
   scheduler@0.28.0: {}
+
+  set-blocking@2.0.0: {}
+
+  set-cookie-parser@2.7.3: {}
+
+  set-cookie-parser@3.2.3: {}
 
   shebang-command@2.0.0:
     dependencies:
@@ -2678,14 +4007,28 @@ snapshots:
 
   std-env@3.10.0: {}
 
+  string-width@4.2.3:
+    dependencies:
+      emoji-regex: 8.0.0
+      is-fullwidth-code-point: 3.0.0
+      strip-ansi: 6.0.1
+
+  strip-ansi@6.0.1:
+    dependencies:
+      ansi-regex: 5.0.1
+
   tailwindcss@4.3.5: {}
 
   tapable@2.3.6: {}
+
+  tiny-sha256@1.0.2: {}
 
   tinyglobby@0.2.17:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.7)
       picomatch: 4.0.7
+
+  tslib@2.9.1: {}
 
   tsx@4.23.15:
     dependencies:
@@ -2737,11 +4080,42 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
       tsx: 4.23.15
 
+  whatwg-fetch@3.6.20: {}
+
+  which-module@2.0.1: {}
+
   which@2.0.2:
     dependencies:
       isexe: 2.0.0
 
+  wrap-ansi@6.2.0:
+    dependencies:
+      ansi-styles: 4.3.0
+      string-width: 4.2.3
+      strip-ansi: 6.0.1
+
   xtend@4.0.2: {}
+
+  y18n@4.0.3: {}
+
+  yargs-parser@18.1.3:
+    dependencies:
+      camelcase: 5.3.1
+      decamelize: 1.2.0
+
+  yargs@15.4.1:
+    dependencies:
+      cliui: 6.0.0
+      decamelize: 1.2.0
+      find-up: 4.1.0
+      get-caller-file: 2.0.5
+      require-directory: 2.1.1
+      require-main-filename: 2.0.0
+      set-blocking: 2.0.0
+      string-width: 4.2.3
+      which-module: 2.0.1
+      y18n: 4.0.3
+      yargs-parser: 18.1.3
 
   zeptomatch@2.1.0:
     dependencies:
