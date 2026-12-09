@@ -7,6 +7,7 @@ import { useI18n } from '../lib/i18n.tsx'
 import { refreshMe, usePublicConfig } from '../lib/queries.ts'
 import { Centered } from '../components/Layout.tsx'
 import { Alert, Button, Divider, Field } from '../components/ui.tsx'
+import { BackLink } from '../components/BackLink.tsx'
 
 function LineButton({ callback = '/', divider }: { callback?: string; divider: string }) {
   const { t } = useI18n()
@@ -78,7 +79,7 @@ export function Login() {
 
   return (
     <Centered>
-      <div className="overflow-hidden rounded-3xl border-2 border-brand-700 bg-white shadow-md">
+      <div className="overflow-hidden rounded-3xl border-2 border-brand-300 bg-white shadow-md">
         <div className="brand-header px-5 py-4 text-white">
           <h1 className="text-2xl font-bold">{t('auth.login.title')}</h1>
           <p className="text-white/90">{t('auth.login.sub')}</p>
@@ -110,7 +111,7 @@ export function Login() {
           </form>
         </div>
       </div>
-      <div className="mt-5 rounded-2xl border-2 border-dashed border-gray-500 bg-white p-4 text-center">
+      <div className="mt-5 rounded-2xl border-2 border-dashed border-brand-400 bg-white p-4 text-center">
         <p className="text-gray-800">{t('auth.noAccount')}</p>
         <Link to="/signup" className="mt-2 inline-block text-lg font-bold text-brand-700 underline underline-offset-4">
           {t('auth.signup.link')}
@@ -163,10 +164,8 @@ export function Signup() {
 
   return (
     <Centered>
-      <Link to="/login" className="mb-3 inline-block font-medium text-brand-700 underline underline-offset-4">
-        ← {t('auth.backToLogin')}
-      </Link>
-      <div className="overflow-hidden rounded-3xl border-2 border-lime-dark bg-white shadow-md">
+      <BackLink to="/login" className="mb-3">{t('auth.backToLogin')}</BackLink>
+      <div className="overflow-hidden rounded-3xl border-2 border-lime-200 bg-white shadow-md">
         <div className="bg-lime px-5 py-4 text-brand-950">
           <p className="text-sm font-bold uppercase tracking-wide">{t('auth.signup.badge')}</p>
           <h1 className="text-2xl font-bold">{t('auth.signup.title')}</h1>

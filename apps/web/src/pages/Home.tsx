@@ -4,6 +4,8 @@ import { getHealth, type Health } from '../lib/api.ts'
 import { useI18n } from '../lib/i18n.tsx'
 import { useMe } from '../lib/queries.ts'
 import { Alert } from '../components/ui.tsx'
+import { CalendarCheck, CalendarPlus } from 'lucide-react'
+import { BackLink } from '../components/BackLink.tsx'
 
 type ApiState = { kind: 'checking' } | { kind: 'ok'; health: Health } | { kind: 'down' }
 
@@ -37,10 +39,10 @@ export function Home() {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Link to="/book" className="flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-lime px-4 text-center font-display text-xl font-bold text-brand-950 shadow-md">
-          <span aria-hidden>📅</span> {t('home.book')}
+          <CalendarPlus className="size-6 shrink-0" aria-hidden /> {t('home.book')}
         </Link>
-        <Link to="/bookings" className="flex min-h-16 items-center justify-center gap-2 rounded-2xl border-2 border-brand-700 bg-white px-4 text-center font-display text-xl font-bold text-brand-900 shadow-md">
-          <span aria-hidden>🎾</span> {t('home.myBookings')}
+        <Link to="/bookings" className="flex min-h-16 items-center justify-center gap-2 rounded-2xl border-2 border-brand-300 bg-white px-4 text-center font-display text-xl font-bold text-brand-900 shadow-md">
+          <CalendarCheck className="size-6 shrink-0" aria-hidden /> {t('home.myBookings')}
         </Link>
       </div>
 
@@ -60,11 +62,9 @@ export function Home() {
 export function ComingSoon() {
   const { t } = useI18n()
   return (
-    <div className="rounded-2xl border-2 border-gray-300 bg-white p-6 text-center">
+    <div className="rounded-2xl border-2 border-line bg-white p-6 text-center">
       <p className="text-lg">{t('home.comingSoon')}</p>
-      <Link to="/" className="mt-4 inline-block font-semibold text-brand-700 underline underline-offset-4">
-        ← {t('nav.home')}
-      </Link>
+      <BackLink to="/" className="mt-4">{t('nav.home')}</BackLink>
     </div>
   )
 }

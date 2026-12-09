@@ -11,11 +11,18 @@
   --color-brand-700: #1347c4;
   --color-brand-600: #1d5fe0;
   --color-brand-500: #2f7bf5;
+  --color-brand-400: #6f93e0; /* inputs: 3:1 on white */
+  --color-brand-300: #a3bff7; /* outlines on white */
+  --color-brand-200: #c5d7fb;
   --color-brand-100: #dce8ff;
   --color-brand-50: #eef4ff;
   --color-lime: #8bd12a;
   --color-lime-dark: #4e8a12;
   --color-lime-light: #e6f8c9;
+  --color-lime-200: #cdeca0; /* border of lime-light panels */
+  --color-lime-600: #74b31c; /* border of lime fills */
+  /* Borders are a shade darker than the surface they sit on (designer, round 2). */
+  --color-line: #e2e8f3;
   --color-ball: #f2e130;
   --font-sans: "Noto Sans Thai", "Noto Sans", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Kanit", "Noto Sans Thai", system-ui, sans-serif;

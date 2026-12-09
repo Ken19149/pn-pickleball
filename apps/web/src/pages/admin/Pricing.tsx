@@ -70,7 +70,7 @@ function Bands({ initial, manage }: { initial: PriceBandDto[]; manage: boolean }
       <p className="mb-3 text-gray-700">{t('admin.bands.hint')}</p>
       <div className="flex flex-col gap-3">
         {bands.map((b, i) => (
-          <div key={i} className="flex flex-col gap-2 rounded-xl border-2 border-gray-200 p-3">
+          <div key={i} className="flex flex-col gap-2 rounded-xl border-2 border-line p-3">
             <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
               <TimeSelect label={t('common.from')} value={b.startMinute} onChange={(v) => set(i, { startMinute: v ?? 0 })} />
               <TimeSelect label={t('common.to')} value={b.endMinute} onChange={(v) => set(i, { endMinute: v ?? 0 })} />
@@ -137,7 +137,7 @@ function Promotions({ data, courts, manage }: { data: PricingData; courts: Court
         {data.promotions.map((p) => {
           const st = state(p)
           return (
-            <li key={p.id} className={cx('rounded-xl border-2 p-3', st === 'running' && p.active ? 'border-lime-dark bg-lime-light' : 'border-gray-200')}>
+            <li key={p.id} className={cx('rounded-xl border-2 p-3', st === 'running' && p.active ? 'border-lime-200 bg-lime-light' : 'border-line')}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">{localized(p.name, locale)}</span>
                 <span className="flex gap-1">
@@ -209,13 +209,13 @@ function Promotions({ data, courts, manage }: { data: PricingData; courts: Court
           <fieldset>
             <legend className="mb-1 font-medium">{t('admin.courts.title')}</legend>
             <div className="flex flex-wrap gap-1.5">
-              <button type="button" aria-pressed={!editing.courtIds.length} onClick={() => setEditing({ ...editing, courtIds: [] })} className={cx('min-h-11 rounded-full border-2 px-3', !editing.courtIds.length ? 'border-brand-700 bg-brand-700 text-white' : 'border-gray-400 bg-white')}>
+              <button type="button" aria-pressed={!editing.courtIds.length} onClick={() => setEditing({ ...editing, courtIds: [] })} className={cx('min-h-11 rounded-full border-2 px-3', !editing.courtIds.length ? 'border-brand-700 bg-brand-700 text-white' : 'border-brand-300 bg-white')}>
                 {t('common.allCourts')}
               </button>
               {courts.map((c) => {
                 const on = editing.courtIds.includes(c.id)
                 return (
-                  <button key={c.id} type="button" aria-pressed={on} onClick={() => setEditing({ ...editing, courtIds: on ? editing.courtIds.filter((x) => x !== c.id) : [...editing.courtIds, c.id] })} className={cx('min-h-11 rounded-full border-2 px-3', on ? 'border-brand-700 bg-brand-700 text-white' : 'border-gray-400 bg-white')}>
+                  <button key={c.id} type="button" aria-pressed={on} onClick={() => setEditing({ ...editing, courtIds: on ? editing.courtIds.filter((x) => x !== c.id) : [...editing.courtIds, c.id] })} className={cx('min-h-11 rounded-full border-2 px-3', on ? 'border-brand-700 bg-brand-700 text-white' : 'border-brand-300 bg-white')}>
                     {localized(c.name, locale)}
                   </button>
                 )

@@ -317,6 +317,8 @@ export const zh: Partial<Record<keyof typeof th, string>> = {
   "auth.error.lineEmailInUse": "此 LINE 账户的邮箱已有账户。请用邮箱登录，然后在\"我的账户\"中绑定 LINE。",
   "profile.lineConnected": "已绑定 LINE。下次可直接用 LINE 登录。",
   "liff.loggingIn": "正在通过 LINE 登录…",
+  "common.retry": "重试",
+  "profile.photo": "头像",
   "msg.confirmed.title": "预订已确认",
   "msg.confirmed.body": "已收到付款。到达时请在前台出示此预订编号。",
   "msg.reminder.title": "您的打球时间快到了",

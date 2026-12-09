@@ -5,6 +5,7 @@ import type { AuditRow } from '@pnpb/shared'
 import { api } from '../../lib/api.ts'
 import { useFormat, useI18n } from '../../lib/i18n.tsx'
 import { Button, PageTitle } from '../../components/ui.tsx'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const fmt = (v: unknown) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))
 
@@ -48,11 +49,11 @@ export function Audit() {
   return (
     <div>
       <PageTitle sub={t('admin.audit.sub')}>{t('admin.nav.audit')}</PageTitle>
-      <div className="rounded-2xl border-2 border-gray-300 bg-white px-4">{data && <AuditList rows={data.rows} />}</div>
+      <div className="rounded-2xl border-2 border-line bg-white px-4">{data && <AuditList rows={data.rows} />}</div>
       <div className="mt-4 flex items-center gap-3">
-        <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>←</Button>
+        <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="previous page"><ChevronLeft className="size-5" aria-hidden /></Button>
         <span>{page} / {pages}</span>
-        <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>→</Button>
+        <Button variant="secondary" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label="next page"><ChevronRight className="size-5" aria-hidden /></Button>
       </div>
     </div>
   )

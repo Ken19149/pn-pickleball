@@ -7,6 +7,7 @@ import { liffAutoLogin } from '../lib/liff.ts'
 import { refreshMe, useMe, usePublicConfig } from '../lib/queries.ts'
 import { AccountMenu } from './AccountMenu.tsx'
 import { cx } from './ui.tsx'
+import { ArrowRight } from 'lucide-react'
 
 export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
   const { locale, setLocale } = useI18n()
@@ -28,7 +29,7 @@ export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
               ? 'border-lime bg-lime font-bold text-brand-950'
               : dark
                 ? 'border-white/70 text-white'
-                : 'border-gray-500 text-gray-900',
+                : 'border-brand-400 text-gray-900',
           )}
         >
           {LOCALE_LABELS[l]}
@@ -109,7 +110,7 @@ export function Layout() {
           <span>© PN Pickleball Club</span>
           {me?.isStaff && (
             <Link to="/admin" className="font-semibold text-lime underline underline-offset-4">
-              {t('nav.staff')} →
+              {t('nav.staff')} <ArrowRight className="inline size-4" aria-hidden />
             </Link>
           )}
         </div>

@@ -317,6 +317,8 @@ export const en: Partial<Record<keyof typeof th, string>> = {
   "auth.error.lineEmailInUse": "There is already an account with this LINE account's email. Log in with your email, then connect LINE in My account.",
   "profile.lineConnected": "LINE connected. Next time you can log in with LINE.",
   "liff.loggingIn": "Logging in with LINE…",
+  "common.retry": "Try again",
+  "profile.photo": "Profile picture",
   "msg.confirmed.title": "Booking confirmed",
   "msg.confirmed.body": "Payment received. Show this booking code at the counter when you arrive.",
   "msg.reminder.title": "Your court time is coming up",

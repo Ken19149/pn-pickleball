@@ -9,6 +9,8 @@ import { useFormat, useI18n } from '../lib/i18n.tsx'
 import { queryClient, useMe, usePublicConfig } from '../lib/queries.ts'
 import { Alert, Badge, Button, Card, PageTitle } from '../components/ui.tsx'
 import { Loading } from './Book.tsx'
+import { CalendarPlus, Check, Download, ReceiptText } from 'lucide-react'
+import { BackLink } from '../components/BackLink.tsx'
 
 const TONE: Record<BookingStatus, 'green' | 'amber' | 'gray' | 'red' | 'blue'> = {
   held: 'amber',
@@ -71,7 +73,7 @@ function MyBookingsInner() {
   const upcoming = (data ?? []).filter((b) => (b.status === 'confirmed' || b.status === 'held') && lastEnd(b) > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
   const past = (data ?? []).filter((b) => !upcoming.includes(b))
   const row = (b: BookingDto) => (
-    <Link key={b.id} to={`/bookings/${b.id}`} className="block rounded-2xl border-2 border-brand-100 bg-white p-4 shadow-sm hover:border-brand-500">
+    <Link key={b.id} to={`/bookings/${b.id}`} className="block rounded-2xl border-2 border-line bg-white p-4 shadow-sm hover:border-brand-400">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-lg font-bold">{b.code}</span>
         <StatusBadge status={b.status} />
@@ -84,7 +86,7 @@ function MyBookingsInner() {
     <div className="flex flex-col gap-5">
       <PageTitle>{t('bookings.title')}</PageTitle>
       <Link to="/book" className="flex min-h-14 items-center justify-center rounded-2xl bg-lime px-4 font-display text-lg font-bold text-brand-950 shadow-md">
-        📅 {t('bookings.bookNow')}
+        <CalendarPlus className="size-6 shrink-0" aria-hidden /> {t('bookings.bookNow')}
       </Link>
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-bold text-brand-950">{t('bookings.upcoming')}</h2>
@@ -142,7 +144,7 @@ function PayStart({ b, onPay, busy }: { b: BookingDto; onPay: () => void; busy: 
   return (
     <Card>
       <p className="mb-3 text-gray-900">{t('book.policy')}</p>
-      <label className="mb-4 flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border-2 border-brand-100 bg-brand-50 p-3">
+      <label className="mb-4 flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border-2 border-line bg-brand-50 p-3">
         <input type="checkbox" className="mt-1 size-6 shrink-0 accent-brand-700" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span className="font-medium">{t('pay.agree')}</span>
       </label>
@@ -165,11 +167,11 @@ function PromptPayPanel({ code, payment, onTestPay, busy }: { code: string; paym
     <Card>
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="w-full rounded-xl bg-[#113566] py-2 font-display text-lg font-bold tracking-wide text-white">PromptPay · {t('pay.scanTitle')}</div>
-        {src ? <img src={src} alt={`PromptPay QR ${code}`} className="aspect-square w-full max-w-72 rounded-lg border-2 border-gray-200" /> : <div className="aspect-square w-full max-w-72 animate-pulse rounded-lg bg-gray-100" />}
+        {src ? <img src={src} alt={`PromptPay QR ${code}`} className="aspect-square w-full max-w-72 rounded-lg border-2 border-line" /> : <div className="aspect-square w-full max-w-72 animate-pulse rounded-lg bg-gray-100" />}
         <p className="font-display text-3xl font-bold text-brand-950">{f.baht(payment.amount)}</p>
         {src && (
-          <a href={src} download={`PromptPay-${code}.png`} className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-brand-700 px-4 font-semibold text-brand-700">
-            ⬇ {t('pay.saveQr')}
+          <a href={src} download={`PromptPay-${code}.png`} className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-brand-300 px-4 font-semibold text-brand-700">
+            <Download className="size-5 shrink-0" aria-hidden /> {t('pay.saveQr')}
           </a>
         )}
         <ol className="w-full list-decimal space-y-1.5 pl-6 text-left text-gray-900">
@@ -229,25 +231,25 @@ function BookingDetailInner() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/bookings" className="font-medium text-brand-700 underline underline-offset-4">← {t('bookings.title')}</Link>
+      <BackLink to="/bookings">{t('bookings.title')}</BackLink>
 
       {b.status === 'confirmed' && (
-        <div className="rounded-3xl border-4 border-lime bg-white p-5 text-center shadow-md">
-          <div className="mx-auto mb-2 flex size-16 items-center justify-center rounded-full bg-lime text-4xl text-brand-950" aria-hidden>✓</div>
+        <div className="rounded-3xl border-2 border-lime-200 bg-lime-light/40 p-5 text-center shadow-md">
+          <div className="mx-auto mb-2 flex size-16 items-center justify-center rounded-full bg-lime text-brand-950" aria-hidden><Check className="size-9" strokeWidth={3} /></div>
           <h1 className="text-2xl font-bold text-brand-950">{t('booking.status.confirmed')}</h1>
           <p className="mt-3 text-gray-800">{t('booking.code')}</p>
           <p className="font-mono text-4xl font-bold tracking-wider text-brand-950">{b.code}</p>
           <p className="mt-1 text-gray-800">{t('booking.showAtCounter')}</p>
           {b.receiptNo && (
-            <Link to={`/bookings/${b.id}/receipt`} className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-brand-700 px-5 font-semibold text-brand-700">
-              🧾 {t('receipt.view')}
+            <Link to={`/bookings/${b.id}/receipt`} className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-brand-300 px-5 font-semibold text-brand-700">
+              <ReceiptText className="size-5 shrink-0" aria-hidden /> {t('receipt.view')}
             </Link>
           )}
         </div>
       )}
 
       {b.status === 'held' && b.holdExpiresAt && (
-        <div className="rounded-3xl border-4 border-amber-500 bg-amber-50 p-5 text-center">
+        <div className="rounded-3xl border-2 border-amber-200 bg-amber-50 p-5 text-center">
           <h1 className="text-2xl font-bold text-amber-950">{t('booking.status.held')}</h1>
           <div className="my-2 text-amber-950">
             <Countdown until={b.holdExpiresAt} onDone={() => void refetch()} />
@@ -274,7 +276,7 @@ function BookingDetailInner() {
           <StatusBadge status={b.status} />
         </div>
         <Items b={b} />
-        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t-2 border-gray-100 pt-3">
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t-2 border-line pt-3">
           <span className="font-semibold">{t('booking.total')}</span>
           <span className="text-right">
             <span className="font-display text-2xl font-bold text-brand-950">{f.baht(b.totalAmount)}</span>

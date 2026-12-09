@@ -316,6 +316,8 @@ export const th = {
   "auth.error.lineEmailInUse": "อีเมลของบัญชี LINE นี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบด้วยอีเมล แล้วเชื่อมต่อ LINE ในหน้าบัญชีของฉัน",
   "profile.lineConnected": "เชื่อมต่อ LINE แล้ว ครั้งต่อไปเข้าสู่ระบบด้วย LINE ได้เลย",
   "liff.loggingIn": "กำลังเข้าสู่ระบบด้วย LINE…",
+  "common.retry": "ลองใหม่",
+  "profile.photo": "รูปโปรไฟล์",
   "msg.confirmed.title": "ยืนยันการจองแล้ว",
   "msg.confirmed.body": "ได้รับชำระเงินแล้ว แสดงรหัสการจองนี้ที่เคาน์เตอร์เมื่อมาถึง",
   "msg.reminder.title": "ใกล้ถึงเวลาเล่นแล้ว",

@@ -90,7 +90,7 @@ function Courts({ data }: { data: ScheduleData }) {
       <p className="mb-3 text-gray-700">{t('admin.courts.hint')}</p>
       <ul className="flex flex-col gap-2">
         {data.courts.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-gray-200 p-3">
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-line p-3">
             <span className="flex items-center gap-2">
               <span className="font-semibold">{localized(c.name, locale)}</span>
               {c.active ? <Badge tone="green">{t('common.active')}</Badge> : <Badge>{t('common.inactive')}</Badge>}
@@ -140,7 +140,7 @@ function WeeklyHours({ data }: { data: ScheduleData }) {
           const w = days.find((x) => x.weekday === d)!
           const closed = w.openMinute == null
           return (
-            <div key={d} className="grid grid-cols-2 items-end gap-2 border-b-2 border-gray-100 pb-2 sm:grid-cols-[8rem_1fr_1fr_auto]">
+            <div key={d} className="grid grid-cols-2 items-end gap-2 border-b-2 border-line pb-2 sm:grid-cols-[8rem_1fr_1fr_auto]">
               <span className="col-span-2 font-semibold sm:col-span-1 sm:self-center">{f.weekday(d, 'long')}</span>
               {closed ? (
                 <span className="col-span-2 self-center text-gray-700 sm:col-span-2">{t('common.closed')}</span>
@@ -179,7 +179,7 @@ function Overrides({ data }: { data: ScheduleData }) {
       {data.overrides.length > 0 && (
         <ul className="mb-4 flex flex-col gap-2">
           {data.overrides.map((o) => (
-            <li key={o.date} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-gray-200 p-3">
+            <li key={o.date} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-line p-3">
               <span>
                 <span className="font-semibold">{f.date(o.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span> ·{' '}
                 {o.closed ? t('admin.overrides.closedAllDay') : f.range(o.openMinute!, o.closeMinute!)}
@@ -231,7 +231,7 @@ function Blocks({ data, todayOnly }: { data: ScheduleData; todayOnly: boolean })
       {data.blocks.length > 0 && (
         <ul className="mb-4 flex flex-col gap-2">
           {data.blocks.map((b) => (
-            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-gray-200 p-3">
+            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-line p-3">
               <span>
                 <span className="font-semibold">{f.date(b.date)}</span> · {f.range(b.startMinute, b.endMinute)} · {courtName(b.courtId)}
                 <span className="block text-gray-700">{b.reason}</span>

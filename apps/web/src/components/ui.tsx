@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -6,8 +7,8 @@ type BtnVariant = 'primary' | 'accent' | 'secondary' | 'danger' | 'line' | 'ghos
 const btn: Record<BtnVariant, string> = {
   primary: 'bg-brand-700 text-white hover:bg-brand-800 disabled:bg-gray-400',
   accent: 'bg-lime text-brand-950 hover:brightness-95 disabled:bg-gray-300',
-  secondary: 'bg-white text-brand-900 border-2 border-brand-700 hover:bg-brand-50',
-  danger: 'bg-white text-red-700 border-2 border-red-600 hover:bg-red-50',
+  secondary: 'bg-white text-brand-900 border-2 border-brand-300 hover:bg-brand-50 hover:border-brand-400',
+  danger: 'bg-white text-red-700 border-2 border-red-200 hover:bg-red-50 hover:border-red-300',
   line: 'bg-[#06C755] text-white hover:bg-[#05b14c]',
   ghost: 'text-brand-700 underline underline-offset-4 hover:text-brand-900',
 }
@@ -55,7 +56,7 @@ export function Field({
         {...rest}
         className={cx(
           'block w-full min-h-12 rounded-xl border-2 bg-white px-3.5 py-2.5 text-base text-gray-900 outline-none',
-          'border-gray-500 focus:border-brand-700 focus:ring-2 focus:ring-brand-500/30',
+          'border-brand-400 focus:border-brand-700 focus:ring-2 focus:ring-brand-500/30',
           error && 'border-red-600',
           rest.className,
         )}
@@ -72,7 +73,7 @@ export function Select({ label, hint, children, ...rest }: SelectHTMLAttributes<
       <span className="mb-1 block font-medium text-gray-900">{label}</span>
       <select
         {...rest}
-        className="block w-full min-h-12 rounded-xl border-2 border-gray-500 bg-white px-3 py-2.5 text-base focus:border-brand-700"
+        className="block w-full min-h-12 rounded-xl border-2 border-brand-400 bg-white px-3 py-2.5 text-base focus:border-brand-700"
       >
         {children}
       </select>
@@ -83,7 +84,7 @@ export function Select({ label, hint, children, ...rest }: SelectHTMLAttributes<
 
 export function Card({ title, children, className }: { title?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx('rounded-2xl border-2 border-brand-100 bg-white p-4 shadow-sm sm:p-5', className)}>
+    <section className={cx('rounded-2xl border-2 border-line bg-white p-4 shadow-sm sm:p-5', className)}>
       {title && <h2 className="mb-3 text-lg font-bold text-gray-900">{title}</h2>}
       {children}
     </section>
@@ -92,27 +93,31 @@ export function Card({ title, children, className }: { title?: ReactNode; childr
 
 export function Alert({ kind = 'info', children }: { kind?: 'info' | 'success' | 'error' | 'warning'; children: ReactNode }) {
   const styles = {
-    info: 'bg-blue-50 border-blue-600 text-blue-950',
-    success: 'bg-green-50 border-green-700 text-green-950',
-    error: 'bg-red-50 border-red-600 text-red-950',
-    warning: 'bg-amber-50 border-amber-600 text-amber-950',
+    info: 'bg-brand-50 border-brand-200 text-brand-950',
+    success: 'bg-green-50 border-green-200 text-green-950',
+    error: 'bg-red-50 border-red-200 text-red-950',
+    warning: 'bg-amber-50 border-amber-200 text-amber-950',
   }
+  const icons = { info: Info, success: CircleCheck, error: CircleAlert, warning: TriangleAlert }
+  const iconColor = { info: 'text-brand-700', success: 'text-green-700', error: 'text-red-700', warning: 'text-amber-700' }
+  const Icon = icons[kind]
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={cx('rounded-xl border-l-4 px-4 py-3', styles[kind])}>
-      {children}
+    <div role={kind === 'error' ? 'alert' : 'status'} className={cx('flex items-start gap-2.5 rounded-xl border-2 px-4 py-3', styles[kind])}>
+      <Icon className={cx('mt-0.5 size-5 shrink-0', iconColor[kind])} aria-hidden />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   )
 }
 
 export function Badge({ children, tone = 'gray' }: { children: ReactNode; tone?: 'gray' | 'green' | 'amber' | 'red' | 'blue' }) {
   const tones = {
-    gray: 'bg-gray-100 text-gray-900 border-gray-400',
-    green: 'bg-green-100 text-green-900 border-green-600',
-    amber: 'bg-amber-100 text-amber-900 border-amber-600',
-    red: 'bg-red-100 text-red-900 border-red-600',
-    blue: 'bg-blue-100 text-blue-900 border-blue-600',
+    gray: 'bg-gray-100 text-gray-900 border-gray-200',
+    green: 'bg-green-50 text-green-900 border-green-200',
+    amber: 'bg-amber-50 text-amber-900 border-amber-200',
+    red: 'bg-red-50 text-red-900 border-red-200',
+    blue: 'bg-brand-50 text-brand-900 border-brand-200',
   }
-  return <span className={cx('inline-block rounded-full border px-2.5 py-0.5 text-sm font-medium', tones[tone])}>{children}</span>
+  return <span className={cx('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-sm font-medium', tones[tone])}>{children}</span>
 }
 
 export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
@@ -127,9 +132,9 @@ export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactN
 export function Divider({ label }: { label: string }) {
   return (
     <div className="my-5 flex items-center gap-3 text-sm text-gray-700">
-      <span className="h-px flex-1 bg-gray-400" />
+      <span className="h-0.5 flex-1 bg-line" />
       {label}
-      <span className="h-px flex-1 bg-gray-400" />
+      <span className="h-0.5 flex-1 bg-line" />
     </div>
   )
 }

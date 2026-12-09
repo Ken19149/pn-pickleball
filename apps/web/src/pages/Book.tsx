@@ -7,6 +7,7 @@ import { errorKey } from '../lib/errors.ts'
 import { useFormat, useI18n } from '../lib/i18n.tsx'
 import { queryClient, useMe } from '../lib/queries.ts'
 import { Alert, Button, PageTitle, Spinner, cx } from '../components/ui.tsx'
+import { ArrowRight, Check, RefreshCw, Tag } from 'lucide-react'
 
 /** Booking page: date strip → court × hour grid → sticky summary bar. */
 export function Book() {
@@ -86,8 +87,8 @@ export function Book() {
       <PageTitle>{t('book.title')}</PageTitle>
 
       {runningPromos.map((p) => (
-        <div key={p.id} className="flex items-start gap-3 rounded-2xl border-2 border-lime-dark bg-lime-light px-4 py-3">
-          <span aria-hidden className="text-2xl">🎉</span>
+        <div key={p.id} className="flex items-start gap-3 rounded-2xl border-2 border-lime-200 bg-lime-light px-4 py-3">
+          <Tag className="mt-1 size-6 shrink-0 text-lime-dark" aria-hidden />
           <div>
             <div className="font-display text-lg font-bold text-brand-950">{localized(p.name, locale)}</div>
             {p.description && <div className="text-gray-900">{localized(p.description, locale)}</div>}
@@ -108,7 +109,7 @@ export function Book() {
                 onClick={() => setParams({ date: d }, { replace: true })}
                 className={cx(
                   'relative flex min-w-[4.5rem] shrink-0 flex-col items-center rounded-2xl border-2 px-2 py-2',
-                  active ? 'border-brand-700 bg-brand-700 text-white' : 'border-brand-100 bg-white text-gray-900',
+                  active ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-gray-900',
                 )}
               >
                 <span className="text-sm">{d === info.today ? t('book.today') : d === addDays(info.today, 1) ? t('book.tomorrow') : f.date(d, { weekday: 'short' })}</span>
@@ -172,12 +173,12 @@ export function Book() {
       {error && (
         <div className="flex flex-col gap-2">
           <Alert kind="error">{error}</Alert>
-          <Button variant="secondary" onClick={() => void refetch()}>↻</Button>
+          <Button variant="secondary" onClick={() => void refetch()}><RefreshCw className="size-5" aria-hidden /> {t('common.retry')}</Button>
         </div>
       )}
 
       {picked.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-lime bg-white shadow-[0_-8px_24px_rgba(0,0,0,0.12)]">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-white shadow-[0_-8px_24px_rgba(0,0,0,0.12)]">
           <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <span className="font-medium text-gray-900">
@@ -189,7 +190,7 @@ export function Book() {
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => setPicked([])} className="shrink-0">{t('book.clear')}</Button>
               <Button variant="accent" full loading={submitting} onClick={() => void submit()} className="font-display text-lg">
-                {me ? t('book.continue') : t('book.loginToBook')} →
+                {me ? t('book.continue') : t('book.loginToBook')} <ArrowRight className="size-5 shrink-0" aria-hidden />
               </Button>
             </div>
           </div>
@@ -210,9 +211,9 @@ function SlotButton({ cell, selected, label, onClick }: { cell: Cell; selected: 
         onClick={onClick}
         aria-pressed={selected}
         aria-label={`${label} ${f.baht(cell.price)}`}
-        className={cx(base, selected ? 'border-lime-dark bg-lime text-brand-950 shadow-inner' : 'border-brand-500 bg-white text-brand-900 hover:bg-brand-50')}
+        className={cx(base, selected ? 'border-lime-600 bg-lime text-brand-950 shadow-inner' : 'border-brand-300 bg-white text-brand-900 hover:bg-brand-50')}
       >
-        <span className="font-display text-lg font-bold">{selected ? '✓ ' : ''}{cell.price.toLocaleString(f.tag)}</span>
+        <span className="flex items-center gap-1 font-display text-lg font-bold">{selected && <Check className="size-4" strokeWidth={3} aria-hidden />}{cell.price.toLocaleString(f.tag)}</span>
         {promo && <span className={cx('text-xs line-through', selected ? 'text-brand-950/70' : 'text-gray-600')}>{cell.basePrice!.toLocaleString(f.tag)}</span>}
       </button>
     )
@@ -233,8 +234,8 @@ function Legend() {
   )
   return (
     <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-900">
-      {item('border-brand-500 bg-white', t('book.legend.free'))}
-      {item('border-lime-dark bg-lime', t('book.legend.selected'))}
+      {item('border-brand-300 bg-white', t('book.legend.free'))}
+      {item('border-lime-600 bg-lime', t('book.legend.selected'))}
       {item('stripes border-gray-300 bg-gray-200', t('book.legend.booked'))}
       {item('border-gray-200 bg-gray-100', t('book.legend.unavailable'))}
     </div>

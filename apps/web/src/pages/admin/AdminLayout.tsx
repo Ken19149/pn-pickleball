@@ -6,6 +6,8 @@ import { useMe } from '../../lib/queries.ts'
 import { LanguageSwitcher, StagingBanner } from '../../components/Layout.tsx'
 import { StepUpProvider } from '../../components/StepUp.tsx'
 import { cx } from '../../components/ui.tsx'
+import { ArrowLeft } from 'lucide-react'
+import { BackLink } from '../../components/BackLink.tsx'
 
 const NAV: { to: string; label: TextKey; perm: Permission }[] = [
   { to: '/admin/today', label: 'admin.nav.today', perm: 'schedule.view' },
@@ -55,7 +57,7 @@ export function AdminLayout() {
           </nav>
         </header>
         <div className="flex flex-1">
-          <aside className="hidden w-60 shrink-0 flex-col border-r-2 border-gray-300 bg-white md:flex">
+          <aside className="hidden w-60 shrink-0 flex-col border-r-2 border-line bg-white md:flex">
             <nav className="flex flex-col gap-1 p-3">
               {items.map((n) => (
                 <NavLink
@@ -68,9 +70,9 @@ export function AdminLayout() {
               ))}
             </nav>
             {/* Links that leave the staff area are kept apart at the bottom (Holbaek round 1). */}
-            <div className="mt-auto flex flex-col gap-1 border-t-2 border-gray-200 p-3 text-gray-800">
+            <div className="mt-auto flex flex-col gap-1 border-t-2 border-line p-3 text-gray-800">
               <Link to="/profile" className="rounded-xl px-4 py-2 hover:bg-gray-100">{t('profile.title')} · {me.name}</Link>
-              <Link to="/" className="rounded-xl px-4 py-2 hover:bg-gray-100">← {t('admin.backToSite')}</Link>
+              <Link to="/" className="flex items-center gap-2 rounded-xl px-4 py-2 hover:bg-gray-100"><ArrowLeft className="size-4" aria-hidden /> {t('admin.backToSite')}</Link>
               <button onClick={() => logout(navigate)} className="rounded-xl px-4 py-2 text-left font-medium text-red-700 hover:bg-red-50">
                 {t('nav.logout')}
               </button>
@@ -78,9 +80,9 @@ export function AdminLayout() {
           </aside>
           <main className="min-w-0 flex-1 px-4 py-5 md:px-8">
             <Outlet />
-            <div className="mt-10 flex flex-wrap gap-4 border-t-2 border-gray-300 pt-4 md:hidden">
+            <div className="mt-10 flex flex-wrap gap-4 border-t-2 border-line pt-4 md:hidden">
               <Link to="/profile" className="font-medium text-brand-700 underline underline-offset-4">{t('profile.title')}</Link>
-              <Link to="/" className="font-medium text-brand-700 underline underline-offset-4">← {t('admin.backToSite')}</Link>
+              <BackLink to="/">{t('admin.backToSite')}</BackLink>
               <button onClick={() => logout(navigate)} className="font-medium text-red-700 underline underline-offset-4">{t('nav.logout')}</button>
             </div>
           </main>

@@ -20,7 +20,7 @@ export function TimeSelect({ label, value, onChange, allowEmpty }: { label: stri
 export function WeekdayPicker({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
   const { t } = useI18n()
   const f = useFormat()
-  const btn = (active: boolean) => cx('min-h-11 min-w-11 rounded-full border-2 px-3 font-medium', active ? 'border-brand-700 bg-brand-700 text-white' : 'border-gray-400 bg-white')
+  const btn = (active: boolean) => cx('min-h-11 min-w-11 rounded-full border-2 px-3 font-medium', active ? 'border-brand-700 bg-brand-700 text-white' : 'border-brand-300 bg-white')
   return (
     <div className="flex flex-wrap gap-1.5">
       <button type="button" className={btn(!value.length)} onClick={() => onChange([])} aria-pressed={!value.length}>{t('common.everyDay')}</button>

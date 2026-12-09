@@ -45,7 +45,7 @@ function SettingRow({ row }: { row: Row }) {
   }
   return (
     <form
-      className="flex flex-col gap-2 border-t-2 border-gray-200 py-4 first:border-t-0 first:pt-0"
+      className="flex flex-col gap-2 border-t-2 border-line py-4 first:border-t-0 first:pt-0"
       onSubmit={(e) => {
         e.preventDefault()
         void save(value)

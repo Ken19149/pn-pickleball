@@ -6,6 +6,7 @@ import { errorKey } from '../../lib/errors.ts'
 import { useFormat, useI18n } from '../../lib/i18n.tsx'
 import { Alert, Badge, Button, Card, Field, PageTitle, cx } from '../../components/ui.tsx'
 import { Loading } from '../Book.tsx'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 type DayBooking = {
   itemId: string
@@ -39,9 +40,9 @@ export function Day() {
     <div className="flex flex-col gap-4">
       <PageTitle sub={f.date(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>{t('admin.day.title')}</PageTitle>
       <div className="flex flex-wrap items-end gap-2">
-        <Button variant="secondary" onClick={() => go(addDays(date, -1))} aria-label="previous day">←</Button>
+        <Button variant="secondary" onClick={() => go(addDays(date, -1))} aria-label="previous day"><ChevronLeft className="size-5" aria-hidden /></Button>
         <Button variant="secondary" onClick={() => go(bkkToday())}>{t('book.today')}</Button>
-        <Button variant="secondary" onClick={() => go(addDays(date, 1))} aria-label="next day">→</Button>
+        <Button variant="secondary" onClick={() => go(addDays(date, 1))} aria-label="next day"><ChevronRight className="size-5" aria-hidden /></Button>
         <div className="w-48">
           <Field label={t('common.date')} type="date" value={date} onChange={(e) => e.target.value && go(e.target.value)} />
         </div>
@@ -74,7 +75,7 @@ export function Day() {
                         key={cell.courtId}
                         className={cx(
                           'h-14 max-w-32 rounded-lg border-2 px-1.5 py-1 align-top text-sm',
-                          b ? (b.status === 'held' ? 'border-amber-500 bg-amber-50' : 'border-brand-500 bg-brand-100') : cell.state === 'blocked' ? 'stripes border-gray-300 bg-gray-200' : 'border-gray-200 bg-white text-gray-500',
+                          b ? (b.status === 'held' ? 'border-amber-300 bg-amber-50' : 'border-brand-300 bg-brand-100') : cell.state === 'blocked' ? 'stripes border-gray-300 bg-gray-200' : 'border-line bg-white text-gray-500',
                         )}
                       >
                         {b ? (
