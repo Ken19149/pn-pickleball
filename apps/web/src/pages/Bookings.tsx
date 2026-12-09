@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import QRCode from 'qrcode'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { localized, type BookingDto, type BookingStatus } from '@pnpb/shared'
+import { localized, type BookingDto, type BookingStatus, type PendingPayment, type TextKey } from '@pnpb/shared'
 import { api } from '../lib/api.ts'
 import { useBooking, useBookingInfo, useMyBookings } from '../lib/booking.ts'
 import { errorKey } from '../lib/errors.ts'
@@ -40,7 +41,7 @@ function Items({ b }: { b: BookingDto }) {
   )
 }
 
-function RequireLogin({ children }: { children: React.ReactNode }) {
+export function RequireLogin({ children }: { children: React.ReactNode }) {
   const { data: me, isLoading } = useMe()
   const loc = useLocation()
   if (isLoading) return <Loading />
@@ -126,6 +127,71 @@ function Countdown({ until, onDone }: { until: string; onDone: () => void }) {
   )
 }
 
+/** "PromptPay" / "Cash" … for a stored payment method. */
+export function methodLabel(t: (k: TextKey) => string, method: string | null) {
+  return method && ['promptpay', 'test', 'cash', 'transfer'].includes(method) ? t(`pay.method.${method}` as TextKey) : (method ?? '—')
+}
+
+/** Before the QR: the no-refund rule must be accepted. */
+function PayStart({ b, onPay, busy }: { b: BookingDto; onPay: () => void; busy: boolean }) {
+  const { t } = useI18n()
+  const f = useFormat()
+  const { data: cfg } = usePublicConfig()
+  const [agree, setAgree] = useState(false)
+  if (cfg && !cfg.payments) return <Alert kind="warning">{t('pay.unavailable')}</Alert>
+  return (
+    <Card>
+      <p className="mb-3 text-gray-900">{t('book.policy')}</p>
+      <label className="mb-4 flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border-2 border-brand-100 bg-brand-50 p-3">
+        <input type="checkbox" className="mt-1 size-6 shrink-0 accent-brand-700" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+        <span className="font-medium">{t('pay.agree')}</span>
+      </label>
+      <Button variant="accent" full disabled={!agree} loading={busy} onClick={onPay} className="font-display text-lg">
+        {t('pay.button', { amount: f.baht(b.totalAmount) })}
+      </Button>
+    </Card>
+  )
+}
+
+/** The PromptPay QR. An <img> (not a canvas) so it can be long-pressed and saved. */
+function PromptPayPanel({ code, payment, onTestPay, busy }: { code: string; payment: PendingPayment; onTestPay: () => void; busy: boolean }) {
+  const { t } = useI18n()
+  const f = useFormat()
+  const [src, setSrc] = useState<string | null>(null)
+  useEffect(() => {
+    QRCode.toDataURL(payment.qrData, { width: 640, margin: 2, errorCorrectionLevel: 'M' }).then(setSrc, () => setSrc(null))
+  }, [payment.qrData])
+  return (
+    <Card>
+      <div className="flex flex-col items-center gap-3 text-center">
+        <div className="w-full rounded-xl bg-[#113566] py-2 font-display text-lg font-bold tracking-wide text-white">PromptPay · {t('pay.scanTitle')}</div>
+        {src ? <img src={src} alt={`PromptPay QR ${code}`} className="aspect-square w-full max-w-72 rounded-lg border-2 border-gray-200" /> : <div className="aspect-square w-full max-w-72 animate-pulse rounded-lg bg-gray-100" />}
+        <p className="font-display text-3xl font-bold text-brand-950">{f.baht(payment.amount)}</p>
+        {src && (
+          <a href={src} download={`PromptPay-${code}.png`} className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-brand-700 px-4 font-semibold text-brand-700">
+            ⬇ {t('pay.saveQr')}
+          </a>
+        )}
+        <ol className="w-full list-decimal space-y-1.5 pl-6 text-left text-gray-900">
+          <li>{t('pay.step1')}</li>
+          <li>{t('pay.step2')}</li>
+          <li>{t('pay.step3')}</li>
+        </ol>
+        <p className="flex items-center gap-2 font-medium text-brand-800" role="status">
+          <span className="inline-block size-3 animate-ping rounded-full bg-lime" aria-hidden /> {t('pay.waiting')}
+        </p>
+        {payment.provider === 'stripe' && payment.testMode && <Alert kind="info">{t('pay.stripeTest')}</Alert>}
+        {payment.provider === 'fake' && (
+          <>
+            <Alert kind="info">{t('pay.fakeTest')}</Alert>
+            <Button variant="accent" full loading={busy} onClick={onTestPay}>{t('booking.testPay')}</Button>
+          </>
+        )}
+      </div>
+    </Card>
+  )
+}
+
 function BookingDetailInner() {
   const { t } = useI18n()
   const f = useFormat()
@@ -133,23 +199,23 @@ function BookingDetailInner() {
   const { id = '' } = useParams()
   const { data: b, isLoading, error, refetch } = useBooking(id)
   const { data: info } = useBookingInfo()
-  const { data: cfg } = usePublicConfig()
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
   if (isLoading) return <Loading />
   if (error || !b) return <Alert kind="error">{t(errorKey(error))}</Alert>
 
-  async function act(kind: 'pay' | 'release') {
+  async function act(kind: 'start' | 'testPay' | 'release') {
     setBusy(kind)
     setMsg(null)
     try {
-      if (kind === 'pay') await api(`/api/me/bookings/${id}/test-pay`, { method: 'POST' })
+      if (kind === 'start') queryClient.setQueryData(['booking', id], await api<BookingDto>(`/api/me/bookings/${id}/pay`, { method: 'POST' }))
+      else if (kind === 'testPay') await api(`/api/me/bookings/${id}/test-pay`, { method: 'POST' })
       else await api(`/api/me/bookings/${id}`, { method: 'DELETE' })
       await queryClient.invalidateQueries({ queryKey: ['availability'] })
       await queryClient.invalidateQueries({ queryKey: ['my-bookings'] })
       if (kind === 'release') navigate('/book')
-      else await refetch()
+      else if (kind === 'testPay') await refetch()
     } catch (err) {
       setMsg(t(errorKey(err)))
       await refetch()
@@ -172,6 +238,11 @@ function BookingDetailInner() {
           <p className="mt-3 text-gray-800">{t('booking.code')}</p>
           <p className="font-mono text-4xl font-bold tracking-wider text-brand-950">{b.code}</p>
           <p className="mt-1 text-gray-800">{t('booking.showAtCounter')}</p>
+          {b.receiptNo && (
+            <Link to={`/bookings/${b.id}/receipt`} className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-brand-700 px-5 font-semibold text-brand-700">
+              🧾 {t('receipt.view')}
+            </Link>
+          )}
         </div>
       )}
 
@@ -210,16 +281,20 @@ function BookingDetailInner() {
             {saved > 0 && <span className="block text-sm font-medium text-lime-dark">{t('booking.youSave', { amount: f.baht(saved) })}</span>}
           </span>
         </div>
-        {b.paidAt && <p className="mt-2 text-sm text-gray-700">{t('booking.paidAt', { when: f.dateTime(b.paidAt) })}</p>}
+        {b.paidAt && (
+          <p className="mt-2 text-sm text-gray-700">
+            {t('booking.paidAt', { when: f.dateTime(b.paidAt) })} · {methodLabel(t, b.paymentMethod)}
+            {b.receiptNo && <> · {b.receiptNo}</>}
+          </p>
+        )}
       </Card>
 
       {b.status === 'held' && (
         <div className="flex flex-col gap-3">
-          <Alert kind="info">{t('booking.payComingSoon')}</Alert>
-          {cfg && cfg.env !== 'prod' && (
-            <Button variant="accent" full loading={busy === 'pay'} onClick={() => void act('pay')} className="font-display text-lg">
-              {t('booking.testPay')}
-            </Button>
+          {b.payment ? (
+            <PromptPayPanel code={b.code} payment={b.payment} busy={busy === 'testPay'} onTestPay={() => void act('testPay')} />
+          ) : (
+            <PayStart b={b} busy={busy === 'start'} onPay={() => void act('start')} />
           )}
           <Button
             variant="danger"

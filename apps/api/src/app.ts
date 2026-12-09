@@ -12,6 +12,7 @@ import { scheduleRoutes } from './routes/admin-schedule.ts'
 import { bookingRoutes } from './routes/bookings.ts'
 import { meRoutes } from './routes/me.ts'
 import { publicRoutes } from './routes/public.ts'
+import { webhookRoutes } from './routes/webhooks.ts'
 
 /** Staging also accepts Cloudflare Workers URLs (https://<worker>.<account>.workers.dev). */
 function isAllowedOrigin(origin: string): boolean {
@@ -49,6 +50,7 @@ export const app = new Hono()
   // Better Auth: sign-up/in, LINE, email verification, password reset, sessions
   .on(['GET', 'POST'], '/api/auth/*', async (c) => (await getAuth()).handler(c.req.raw))
   .route('/api/public', publicRoutes)
+  .route('/api/webhooks', webhookRoutes)
   .use('/api/me/*', loadSession)
   .use('/api/admin/*', loadSession)
   .route('/api/me/bookings', bookingRoutes)

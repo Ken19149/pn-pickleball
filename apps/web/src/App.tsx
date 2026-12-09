@@ -5,6 +5,7 @@ import { ForgotPassword, Login, ResetPassword, Signup } from './pages/auth.tsx'
 import { Profile } from './pages/Profile.tsx'
 import { Book } from './pages/Book.tsx'
 import { BookingDetail, MyBookings } from './pages/Bookings.tsx'
+import { Receipt } from './pages/Receipt.tsx'
 import { StaffSecurity } from './pages/TwoFactor.tsx'
 import { StepUpProvider } from './components/StepUp.tsx'
 import { AdminHome, AdminLayout } from './pages/admin/AdminLayout.tsx'
@@ -24,6 +25,7 @@ export function App() {
           <Route path="book" element={<Book />} />
           <Route path="bookings" element={<MyBookings />} />
           <Route path="bookings/:id" element={<BookingDetail />} />
+          <Route path="bookings/:id/receipt" element={<Receipt />} />
           <Route path="login" element={<Login />} />
           <Route path="signup" element={<Signup />} />
           <Route path="forgot-password" element={<ForgotPassword />} />

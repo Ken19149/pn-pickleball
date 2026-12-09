@@ -1,9 +1,12 @@
 /**
  * Background jobs. Runs as its own container (same image as the API).
- * Nightly database backup; release unpaid holds every minute. Later: reminders, R2 upload.
+ * Nightly database backup; every minute: release unpaid holds (cancelling open PromptPay
+ * QRs first) and queue reminders; every 10 s: send queued LINE / email messages.
  */
 import { createBackup, pruneBackups } from './backup.ts'
 import { expireHolds } from './lib/booking.ts'
+import { processNotifications, queueReminders } from './lib/notify.ts'
+import { expireHoldsWithPayments } from './lib/payments.ts'
 import { prisma } from './db.ts'
 import { env } from './env.ts'
 
@@ -41,16 +44,38 @@ if (process.argv[2] === 'backup') {
 console.log(`pnpb-worker (${env.PNPB_ENV}, ${env.APP_VERSION}) started`)
 scheduleBackup()
 
-const holdTimer = setInterval(() => {
-  expireHolds()
-    .then((n) => n && console.log(`worker: released ${n} expired hold(s)`))
-    .catch((err) => console.error('worker: expireHolds failed', err))
-}, 60_000)
+/** Run a job on an interval, never two runs of the same job at once. */
+function every(ms: number, name: string, job: () => Promise<unknown>) {
+  let running = false
+  return setInterval(async () => {
+    if (running) return
+    running = true
+    try {
+      await job()
+    } catch (err) {
+      console.error(`worker: ${name} failed`, err)
+    } finally {
+      running = false
+    }
+  }, ms)
+}
+
+const timers = [
+  every(60_000, 'holds', async () => {
+    const n = (await expireHolds()) + (await expireHoldsWithPayments())
+    if (n) console.log(`worker: released ${n} expired hold(s)`)
+  }),
+  every(60_000, 'reminders', async () => {
+    const n = await queueReminders()
+    if (n) console.log(`worker: queued ${n} reminder(s)`)
+  }),
+  every(10_000, 'notifications', () => processNotifications()),
+]
 
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {
   process.on(sig, async () => {
     clearTimeout(timer)
-    clearInterval(holdTimer)
+    timers.forEach(clearInterval)
     await prisma.$disconnect()
     process.exit(0)
   })

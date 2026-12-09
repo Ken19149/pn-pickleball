@@ -112,6 +112,34 @@ you and your dad can open it.
 
 ---
 
+## 3b. Payments (Stripe PromptPay) and LINE messages
+
+Everything is entered in **Staff area → Integrations** of each site. Staging uses Stripe
+**test mode** keys, production the **live** keys. Without Stripe keys, staging shows a
+test QR with a "Test payment" button; production refuses to take bookings to payment.
+
+**Stripe** (dashboard.stripe.com, the club's Thailand account)
+1. Settings → Payment methods → turn on **PromptPay**.
+2. Developers → API keys → copy the **Secret key** (`sk_test_…` in test mode,
+   `sk_live_…` in live mode) → Integrations → *Stripe secret key*.
+3. Developers → Webhooks → **Add endpoint**
+   - URL: `https://api-staging.pnpickleballclub.com/api/webhooks/stripe` (test mode) or
+     `https://api.pnpickleballclub.com/api/webhooks/stripe` (live mode)
+   - Events: `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`
+   - Copy the endpoint's **Signing secret** (`whsec_…`) → *Stripe webhook signing secret*.
+4. Press **Test connection**: it shows TEST/LIVE mode and whether PromptPay is active.
+5. Test mode: the QR opens Stripe's test page when scanned with the phone camera;
+   approve it there and the booking page turns to "Confirmed" by itself.
+
+**LINE messages** (Official Account)
+1. LINE Developers → the **Messaging API** channel → Messaging API tab →
+   *Channel access token (long-lived)* → Issue → copy.
+2. Integrations → *LINE Messaging API channel access token*. Same token on both sites.
+3. **Test LINE messaging** shows the OA name and this month's message count.
+4. Messages reach customers who logged in with LINE and have added the OA as a friend.
+   Every push counts towards the OA's monthly quota; switch events off under
+   *Customer messages* if needed.
+
 ## 4. Day-to-day commands (`./pnpb`)
 
 ```bash

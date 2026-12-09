@@ -449,7 +449,7 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | M1 ✅ | Infrastructure skeleton | `setup.sh`, prod + staging live on all 4 subdomains, backups, deploy/rollback |
 | M2 ✅ | Auth & roles | LINE (LIFF) + email login, roles, 2FA, audit + login log |
 | M3 ✅ | Booking core | Courts, schedule, prices/promotions, availability grid, holds (staging; test payment only) |
-| M4 | Payments & notifications | PromptPay, webhooks, receipts, LINE + email messages (no refunds: SPEC §6) |
+| M4 ✅ | Payments & notifications | PromptPay (Stripe), webhooks, receipts, LINE + email confirmation, LINE reminder (staging; needs Stripe keys) |
 | M5 | Staff tools | Today view, check-in, no-show, walk-in |
 | M6 | Admin | Texts, pages, integrations, backups, staff management, dashboard |
 | M7 | Polish & launch | Rich menu, translations, large-font testing, UAT with Dad, go-live |

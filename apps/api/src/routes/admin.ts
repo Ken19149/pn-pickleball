@@ -14,6 +14,8 @@ import type { Prisma, User } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { audit } from '../lib/audit.ts'
 import { ApiError, readBody } from '../lib/errors.ts'
+import { lineBotStatus } from '../lib/line.ts'
+import { stripeFor } from '../lib/payments.ts'
 import { requestInfo } from '../lib/request-info.ts'
 import { getSetting, integrationStatus, setSetting } from '../lib/settings.ts'
 import { removeTwoFactor } from '../lib/two-factor.ts'
@@ -225,7 +227,9 @@ export const adminRoutes = new Hono<AppEnv>()
   })
 
   .post('/integrations/test', requirePermission('integrations.manage'), async (c) => {
-    const { service } = await readBody(c, z.object({ service: z.enum(['line', 'email']) }))
+    const { service } = await readBody(c, z.object({ service: z.enum(['line', 'linebot', 'email', 'stripe']) }))
+    if (service === 'linebot') return c.json(await lineBotStatus())
+    if (service === 'stripe') return c.json(await stripeStatus())
     if (service === 'email') {
       const key = await getSetting('resend.apiKey')
       if (!key) return c.json({ ok: false, message: 'Resend API key is not set' })
@@ -254,3 +258,19 @@ export const adminRoutes = new Hono<AppEnv>()
     if (res.ok) return c.json({ ok: true, message: 'LINE accepted the channel ID and secret' })
     return c.json({ ok: false, message: `LINE rejected the credentials (${res.status}): ${await res.text()}` })
   })
+
+/** Stripe "Test connection": mode, account name and whether PromptPay is switched on. */
+async function stripeStatus(): Promise<{ ok: boolean; message: string }> {
+  const [key, webhook] = await Promise.all([getSetting('stripe.secretKey'), getSetting('stripe.webhookSecret')])
+  if (!key) return { ok: false, message: 'Stripe secret key is not set' }
+  const mode = /^(sk|rk)_test_/.test(key) ? 'TEST mode' : 'LIVE mode'
+  try {
+    const acct = await stripeFor(key).accounts.retrieveCurrent()
+    const promptpay = acct.capabilities?.promptpay_payments ?? 'not requested'
+    const name = acct.settings?.dashboard?.display_name || acct.business_profile?.name || acct.id
+    const problems = [promptpay !== 'active' && `PromptPay is ${promptpay} (Stripe → Settings → Payment methods)`, !webhook && 'webhook signing secret is not set'].filter(Boolean)
+    return { ok: !problems.length, message: `${mode} · ${name} · ${acct.country} · PromptPay: ${promptpay}${problems.length ? ` — ${problems.join('; ')}` : ''}` }
+  } catch (err) {
+    return { ok: false, message: `${mode} · Stripe rejected the key: ${err instanceof Error ? err.message : err}` }
+  }
+}

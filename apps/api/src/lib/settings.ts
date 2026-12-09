@@ -1,12 +1,14 @@
-import { INTEGRATION_SETTINGS, type IntegrationKey } from '@pnpb/shared'
+import { INTEGRATION_SETTINGS, settingDefault, type IntegrationKey } from '@pnpb/shared'
 import { prisma } from '../db.ts'
 import { decrypt, encrypt } from './crypto.ts'
 
 /**
  * System settings stored in the database (per environment). Secrets are encrypted
- * and never returned to the browser. Small in-memory cache; every write clears it.
+ * and never returned to the browser. Small in-memory cache; a write clears it in this
+ * process, and entries expire after 30 s so the worker container sees changes too.
  */
-const cache = new Map<string, string | null>()
+const TTL_MS = 30_000
+const cache = new Map<string, { value: string | null; at: number }>()
 const listeners = new Set<(key: string) => void>()
 
 export function onSettingChange(fn: (key: string) => void) {
@@ -14,14 +16,16 @@ export function onSettingChange(fn: (key: string) => void) {
 }
 
 export async function getSetting(key: IntegrationKey | string): Promise<string | null> {
-  if (cache.has(key)) return cache.get(key) ?? null
+  const hit = cache.get(key)
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.value
   const row = await prisma.setting.findUnique({ where: { key } })
   let value: string | null = null
   if (row) {
     if (row.isSecret) value = row.encrypted ? decrypt(row.encrypted) : null
     else value = row.value == null ? null : String(row.value)
   }
-  cache.set(key, value)
+  if (value == null || value === '') value = settingDefault(key)
+  cache.set(key, { value, at: Date.now() })
   return value
 }
 

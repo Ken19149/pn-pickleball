@@ -18,6 +18,8 @@ const MAP: Record<string, TextKey> = {
   INVALID_STATE: 'error.invalidState',
   NOT_CUSTOMER: 'error.notCustomer',
   HAS_PAID_BOOKINGS: 'error.hasPaidBookings',
+  PAYMENTS_UNAVAILABLE: 'error.paymentsUnavailable',
+  PAYMENT_FAILED: 'error.paymentFailed',
   // Better Auth codes
   INVALID_EMAIL_OR_PASSWORD: 'auth.error.invalidCredentials',
   EMAIL_NOT_VERIFIED: 'auth.error.emailNotVerified',

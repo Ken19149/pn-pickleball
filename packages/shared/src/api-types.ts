@@ -35,6 +35,8 @@ export type PublicConfig = {
   version: string
   line: { enabled: boolean; liffId: string | null }
   email: { enabled: boolean }
+  /** PromptPay can be paid (Stripe keys set, or a test stand-in outside production) */
+  payments: boolean
 }
 
 export type AdminUserRow = {
@@ -87,5 +89,7 @@ export const API_ERRORS = {
   NOT_IN_PROD: 'NOT_IN_PROD',
   NOT_CUSTOMER: 'NOT_CUSTOMER',
   HAS_PAID_BOOKINGS: 'HAS_PAID_BOOKINGS',
+  PAYMENTS_UNAVAILABLE: 'PAYMENTS_UNAVAILABLE',
+  PAYMENT_FAILED: 'PAYMENT_FAILED',
 } as const
 export type ApiErrorCode = keyof typeof API_ERRORS

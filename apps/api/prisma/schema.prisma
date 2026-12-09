@@ -37,7 +37,8 @@ model User {
   twoFactor   TwoFactor?
   loginEvents LoginEvent[]
   auditLogs   AuditLog[]   @relation("actor")
-  bookings    Booking[]    @relation("bookingUser")
+  bookings      Booking[]      @relation("bookingUser")
+  notifications Notification[]
 
   @@index([role])
 }
@@ -243,8 +244,10 @@ model Booking {
   holdExpiresAt DateTime?
   totalAmount   Int
   paidAt        DateTime?
-  /// stripe | cash | transfer | test
+  /// promptpay | cash | transfer | test
   paymentMethod String?
+  /// Sequential receipt number (shown as R-000123), given when the booking is paid.
+  receiptNo     Int?      @unique
   note          String?
   cancelledAt   DateTime?
   cancelledById String?
@@ -252,7 +255,9 @@ model Booking {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  items BookingItem[]
+  items         BookingItem[]
+  payments      Payment[]
+  notifications Notification[]
 
   @@index([userId, createdAt])
   @@index([status, holdExpiresAt])
@@ -277,4 +282,58 @@ model BookingItem {
 
   @@index([courtId, startsAt])
   @@index([bookingId])
+}
+
+/// One payment attempt. A PromptPay QR is a Stripe PaymentIntent (provider "stripe");
+/// "fake" is the stand-in used on dev/staging without Stripe keys.
+model Payment {
+  id          String    @id @default(cuid())
+  bookingId   String
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  /// stripe | fake | manual
+  provider    String
+  /// Stripe PaymentIntent id
+  providerRef String?   @unique
+  /// promptpay | cash | transfer | test
+  method      String
+  /// THB
+  amount      Int
+  /// pending | succeeded | failed | canceled
+  status      String
+  /// PromptPay QR content (only while pending)
+  qrData      String?
+  testMode    Boolean   @default(false)
+  /// Last time the status was asked from the provider (fallback when a webhook is late)
+  checkedAt   DateTime?
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([bookingId])
+  @@index([status])
+}
+
+/// Outgoing LINE / email messages, sent by the worker (retries with back-off).
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingId String?
+  booking   Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  /// booking.confirmed | booking.reminder
+  event     String
+  /// line | email
+  channel   String
+  /// pending | sent | failed | skipped
+  status    String    @default("pending")
+  attempts  Int       @default(0)
+  error     String?
+  /// LINE X-Line-Retry-Key: a retried push is never delivered twice
+  retryKey  String    @default(uuid()) @db.Uuid
+  sendAfter DateTime  @default(now())
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([bookingId, event, channel])
+  @@index([status, sendAfter])
 }

@@ -8,6 +8,7 @@ import {
   SLOT_MINUTES,
   addDays,
   bkkToday,
+  formatReceiptNo,
   fromInstant,
   isYmd,
   priceHour,
@@ -25,7 +26,7 @@ import {
   type SlotSelection,
   type Ymd,
 } from '@pnpb/shared'
-import type { Booking, BookingItem, Court, Prisma, Promotion } from '../generated/prisma/client.ts'
+import type { Booking, BookingItem, Court, Payment, Prisma, Promotion } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { ApiError } from './errors.ts'
 
@@ -88,8 +89,15 @@ export async function hoursFor(date: Ymd): Promise<{ open: number; close: number
 // ------------------------------------------------------------------ holds
 
 /** Release unpaid holds whose time is up. Called before reading availability and by the worker. */
+/**
+ * Release holds that ran out. Holds with an open PromptPay QR are left to the worker
+ * (payments.ts expireHoldsWithPayments), which cancels the QR at Stripe first.
+ */
 export async function expireHolds(now = new Date()) {
-  const due = await prisma.booking.findMany({ where: { status: 'held', holdExpiresAt: { lte: now } }, select: { id: true } })
+  const due = await prisma.booking.findMany({
+    where: { status: 'held', holdExpiresAt: { lte: now }, payments: { none: { status: 'pending' } } },
+    select: { id: true },
+  })
   if (!due.length) return 0
   const ids = due.map((b) => b.id)
   await prisma.$transaction([
@@ -251,7 +259,7 @@ export async function createHold(userId: string, selection: SlotSelection[], opt
 
 // ------------------------------------------------------------------ serialisation
 
-type BookingFull = Booking & { items: (BookingItem & { court: Court })[] }
+type BookingFull = Booking & { items: (BookingItem & { court: Court })[]; payments: Payment[] }
 
 export async function bookingDto(b: BookingFull, rules?: BookingRules): Promise<BookingDto> {
   const r = rules ?? (await getRules())
@@ -271,6 +279,11 @@ export async function bookingDto(b: BookingFull, rules?: BookingRules): Promise<
     cancelReason: b.cancelReason,
     startsAt: first.toISOString(),
     canChangeUntil: new Date(first.getTime() - r.changeHoursBefore * 3_600_000).toISOString(),
+    receiptNo: b.receiptNo == null ? null : formatReceiptNo(b.receiptNo),
+    payment: (() => {
+      const p = b.status === 'held' ? b.payments.find((x) => x.status === 'pending' && x.qrData) : undefined
+      return p ? { qrData: p.qrData!, amount: p.amount, provider: p.provider, testMode: p.testMode } : null
+    })(),
     items: items.map((i) => {
       const s = fromInstant(i.startsAt)
       return {
@@ -287,4 +300,4 @@ export async function bookingDto(b: BookingFull, rules?: BookingRules): Promise<
   }
 }
 
-export const bookingInclude = { items: { include: { court: true } } } as const
+export const bookingInclude = { items: { include: { court: true } }, payments: { where: { status: 'pending' } } } as const

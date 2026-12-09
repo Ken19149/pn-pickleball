@@ -6,6 +6,7 @@ import { env } from '../env.ts'
 import { audit } from '../lib/audit.ts'
 import { bookingDto, bookingInclude, createHold, expireHolds, getRules } from '../lib/booking.ts'
 import { ApiError, readBody } from '../lib/errors.ts'
+import { cancelPayment, markPaid, refreshIfDue, startPayment } from '../lib/payments.ts'
 import { requestInfo } from '../lib/request-info.ts'
 import { currentUser, requirePermission, requireUser, type AppEnv } from '../middleware.ts'
 
@@ -49,8 +50,21 @@ export const bookingRoutes = new Hono<AppEnv>()
   })
 
   .get('/:id', async (c) => {
+    const user = currentUser(c)
     await expireHolds()
-    return c.json(await bookingDto(await ownBooking(currentUser(c).id, c.req.param('id'))))
+    const b = await ownBooking(user.id, c.req.param('id'))
+    if (b.status === 'held' && b.payments.length) {
+      await refreshIfDue(b.id) // in case Stripe's webhook is late
+      return c.json(await bookingDto(await ownBooking(user.id, b.id)))
+    }
+    return c.json(await bookingDto(b))
+  })
+
+  /** Show a PromptPay QR for a held booking (the same one again if it is still open). */
+  .post('/:id/pay', async (c) => {
+    const user = currentUser(c)
+    await startPayment(c.req.param('id'), user.id)
+    return c.json(await bookingDto(await ownBooking(user.id, c.req.param('id'))))
   })
 
   /** Hold the selected hours for a few minutes while the customer pays. */
@@ -67,6 +81,8 @@ export const bookingRoutes = new Hono<AppEnv>()
     const user = currentUser(c)
     const b = await ownBooking(user.id, c.req.param('id'))
     if (b.status !== 'held') throw new ApiError(409, 'INVALID_STATE')
+    // Close the QR first: if it was paid in the meantime, the booking is confirmed instead.
+    for (const p of b.payments) if ((await cancelPayment(p)) === 'succeeded') throw new ApiError(409, 'INVALID_STATE')
     await prisma.$transaction([
       prisma.booking.update({ where: { id: b.id }, data: { status: 'cancelled', cancelledAt: new Date(), cancelledById: user.id, cancelReason: 'released' } }),
       prisma.bookingItem.updateMany({ where: { bookingId: b.id }, data: { active: false } }),
@@ -74,17 +90,15 @@ export const bookingRoutes = new Hono<AppEnv>()
     return c.json({ ok: true })
   })
 
-  /** Staging/dev only, until real payments arrive in M4: mark a hold as paid. */
+  /** Dev/staging without Stripe keys: "pay" the test QR. */
   .post('/:id/test-pay', async (c) => {
     if (env.PNPB_ENV === 'prod') throw new ApiError(403, 'NOT_IN_PROD')
     const user = currentUser(c)
     const b = await ownBooking(user.id, c.req.param('id'))
-    const now = new Date()
-    const res = await prisma.booking.updateMany({
-      where: { id: b.id, status: 'held', holdExpiresAt: { gt: now } },
-      data: { status: 'confirmed', paidAt: now, paymentMethod: 'test', holdExpiresAt: null },
-    })
-    if (!res.count) throw new ApiError(409, b.status === 'held' || b.status === 'expired' ? 'HOLD_EXPIRED' : 'INVALID_STATE')
+    const p = b.payments.find((x) => x.provider === 'fake' && x.status === 'pending')
+    if (!p) throw new ApiError(409, b.status === 'expired' ? 'HOLD_EXPIRED' : 'INVALID_STATE')
+    if (b.holdExpiresAt && b.holdExpiresAt <= new Date()) throw new ApiError(409, 'HOLD_EXPIRED')
+    await markPaid(p.id, user.id)
     await audit({ actorId: user.id, action: 'booking.testPay', entity: 'Booking', entityId: b.id, after: { code: b.code, total: b.totalAmount }, ip: requestInfo(c.req.raw.headers).ip })
     return c.json(await bookingDto(await ownBooking(user.id, b.id)))
   })

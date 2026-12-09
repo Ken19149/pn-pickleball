@@ -76,7 +76,7 @@ function LiffOverlay() {
 export function StagingBanner() {
   const { t } = useI18n()
   if (environment === 'prod') return null
-  return <div className="bg-orange-500 px-3 py-1.5 text-center text-sm font-semibold text-black">{t('env.staging')}</div>
+  return <div className="bg-orange-500 px-3 py-1.5 text-center text-sm font-semibold text-black print:hidden">{t('env.staging')}</div>
 }
 
 /** Customer-facing shell: dark header, content on light background. */
@@ -89,7 +89,7 @@ export function Layout() {
     <div className="flex min-h-dvh flex-col bg-brand-50 text-gray-900">
       {liffBusy && <LiffOverlay />}
       <StagingBanner />
-      <header className="brand-header text-white">
+      <header className="brand-header text-white print:hidden">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
           <Link to="/" className="flex items-center gap-2 font-display text-lg font-bold">
             <img src="/brand/logo-96.png" alt="" className="size-11" />
@@ -104,7 +104,7 @@ export function Layout() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <Outlet />
       </main>
-      <footer className="border-t-4 border-lime bg-brand-950 text-white/85">
+      <footer className="border-t-4 border-lime bg-brand-950 text-white/85 print:hidden">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm">
           <span>© PN Pickleball Club</span>
           {me?.isStaff && (

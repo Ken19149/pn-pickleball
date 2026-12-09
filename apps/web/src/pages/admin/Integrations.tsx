@@ -13,6 +13,7 @@ type Row = {
   group: IntegrationGroup
   secret: boolean
   boolean?: boolean
+  default?: string
   hint: string
   isSet: boolean
   value: string | null
@@ -24,7 +25,7 @@ function SettingRow({ row }: { row: Row }) {
   const { t } = useI18n()
   const f = useFormat()
   const stepUp = useStepUp()
-  const [value, setValue] = useState(row.secret ? '' : (row.value ?? ''))
+  const [value, setValue] = useState(row.secret ? '' : (row.value ?? (row.boolean ? (row.default ?? '') : '')))
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [loading, setLoading] = useState(false)
   async function save(v: string | null) {
@@ -67,7 +68,7 @@ function SettingRow({ row }: { row: Row }) {
         autoComplete="off"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder={row.secret && row.isSet ? '••••••••' : ''}
+        placeholder={row.secret && row.isSet ? '••••••••' : (row.default ?? '')}
         hint={row.hint}
       />
       )}
@@ -85,7 +86,7 @@ function SettingRow({ row }: { row: Row }) {
   )
 }
 
-function TestButton({ service }: { service: 'line' | 'email' }) {
+function TestButton({ service, label }: { service: 'line' | 'linebot' | 'email' | 'stripe'; label?: string }) {
   const { t } = useI18n()
   const [res, setRes] = useState<{ ok: boolean; message: string } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -100,7 +101,7 @@ function TestButton({ service }: { service: 'line' | 'email' }) {
           setLoading(false)
         }}
       >
-        {t('settings.test')}
+        {label ?? t('settings.test')}
       </Button>
       {res && <Alert kind={res.ok ? 'success' : 'error'}>{res.message}</Alert>}
     </div>
@@ -142,6 +143,20 @@ export function Integrations() {
         {group('line')}
         <LineMismatch rows={data} />
         <TestButton service="line" />
+        <TestButton service="linebot" label={t('settings.line.testBot')} />
+      </Card>
+      <Card title={t('settings.group.payments')}>
+        <div className="mb-4 rounded-xl bg-gray-50 p-3">
+          <p className="mb-2 font-medium">{t('settings.stripe.paste')}</p>
+          <Copy label="Endpoint URL" value={`${API_URL}/api/webhooks/stripe`} />
+          <Copy label={t('settings.stripe.events')} value="payment_intent.succeeded, payment_intent.payment_failed, payment_intent.canceled" />
+        </div>
+        {group('payments')}
+        <TestButton service="stripe" />
+      </Card>
+      <Card title={t('settings.group.notifications')}>
+        <p className="mb-3 text-sm text-gray-700">{t('settings.notify.quota')}</p>
+        {group('notifications')}
       </Card>
       <Card title={t('settings.group.email')}>
         {group('email')}

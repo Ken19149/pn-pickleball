@@ -16,8 +16,13 @@ export const useAvailability = (date: string | null) =>
 
 export const useMyBookings = () => useQuery({ queryKey: ['my-bookings'], queryFn: () => api<BookingDto[]>('/api/me/bookings') })
 
+/** While a PromptPay QR is open, ask every 3 s whether it has been paid. */
 export const useBooking = (id: string) =>
-  useQuery({ queryKey: ['booking', id], queryFn: () => api<BookingDto>(`/api/me/bookings/${id}`) })
+  useQuery({
+    queryKey: ['booking', id],
+    queryFn: () => api<BookingDto>(`/api/me/bookings/${id}`),
+    refetchInterval: (q) => (q.state.data?.status === 'held' && q.state.data.payment ? 3000 : false),
+  })
 
 /** A selected hour plus the price shown when it was tapped. */
 export type Picked = SlotSelection & { price: number; basePrice: number }

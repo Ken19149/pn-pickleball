@@ -94,7 +94,23 @@ export type BookingDto = {
   /** First start time (UTC ISO) for sorting / countdowns */
   startsAt: string
   canChangeUntil: string
+  /** "R-000123" once paid */
+  receiptNo: string | null
+  /** Open PromptPay QR while the booking is held */
+  payment: PendingPayment | null
 }
+
+export type PendingPayment = {
+  /** Text to draw as the QR code */
+  qrData: string
+  amount: number
+  /** stripe | fake (fake = test stand-in, can be "paid" with a button) */
+  provider: string
+  /** Stripe test mode: scanning opens Stripe's test page instead of a bank */
+  testMode: boolean
+}
+
+export const formatReceiptNo = (n: number) => `R-${String(n).padStart(6, '0')}`
 
 /** Price one hour. Returns null when no price band covers it (hour is not bookable). */
 export function priceHour(
