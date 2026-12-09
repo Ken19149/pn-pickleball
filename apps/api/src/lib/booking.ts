@@ -1,0 +1,290 @@
+/**
+ * Courts, opening hours, pricing and holds (SPEC §6–7).
+ * All times are stored in UTC; the club works in Bangkok time (see @pnpb/shared time.ts).
+ */
+import { randomInt } from 'node:crypto'
+import {
+  DEFAULT_BOOKING_RULES,
+  SLOT_MINUTES,
+  addDays,
+  bkkToday,
+  fromInstant,
+  isYmd,
+  priceHour,
+  toInstant,
+  weekdayOf,
+  type BookingDto,
+  type BookingRules,
+  type Cell,
+  type CourtDto,
+  type DayAvailability,
+  type Localized,
+  type PriceBandDto,
+  type PromotionDto,
+  type PromotionType,
+  type SlotSelection,
+  type Ymd,
+} from '@pnpb/shared'
+import type { Booking, BookingItem, Court, Prisma, Promotion } from '../generated/prisma/client.ts'
+import { prisma } from '../db.ts'
+import { ApiError } from './errors.ts'
+
+// ------------------------------------------------------------------ rules (Setting "booking.rules")
+
+export const RULES_KEY = 'booking.rules'
+
+export async function getRules(): Promise<BookingRules> {
+  const row = await prisma.setting.findUnique({ where: { key: RULES_KEY } })
+  return { ...DEFAULT_BOOKING_RULES, ...((row?.value as Partial<BookingRules> | null) ?? {}) }
+}
+
+export async function saveRules(rules: BookingRules, updatedBy: string) {
+  const value = rules as unknown as Prisma.InputJsonValue
+  await prisma.setting.upsert({ where: { key: RULES_KEY }, create: { key: RULES_KEY, value, updatedBy }, update: { value, updatedBy } })
+}
+
+// ------------------------------------------------------------------ DTO helpers
+
+const ymdOfDbDate = (d: Date): Ymd => d.toISOString().slice(0, 10)
+
+export const courtDto = (c: Court): CourtDto => ({ id: c.id, name: c.name as Localized, sortOrder: c.sortOrder, active: c.active })
+
+export const promotionDto = (p: Promotion): PromotionDto => ({
+  id: p.id,
+  name: p.name as Localized,
+  description: (p.description as Localized | null) ?? null,
+  startDate: ymdOfDbDate(p.startDate),
+  endDate: ymdOfDbDate(p.endDate),
+  weekdays: p.weekdays,
+  startMinute: p.startMinute,
+  endMinute: p.endMinute,
+  courtIds: p.courtIds,
+  type: p.type as PromotionType,
+  value: p.value,
+  active: p.active,
+})
+
+export async function loadPricing(): Promise<{ bands: PriceBandDto[]; promotions: PromotionDto[] }> {
+  const [bands, promos] = await Promise.all([
+    prisma.priceBand.findMany({ orderBy: [{ sortOrder: 'asc' }, { startMinute: 'asc' }] }),
+    prisma.promotion.findMany({ where: { active: true }, orderBy: { id: 'asc' } }),
+  ])
+  return { bands, promotions: promos.map(promotionDto) }
+}
+
+export const activeCourts = async () =>
+  (await prisma.court.findMany({ where: { active: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] })).map(courtDto)
+
+// ------------------------------------------------------------------ opening hours
+
+/** Opening hours for one Bangkok date: date override first, then the weekly template. */
+export async function hoursFor(date: Ymd): Promise<{ open: number; close: number } | null> {
+  const o = await prisma.dateOverride.findUnique({ where: { date: new Date(`${date}T00:00:00Z`) } })
+  if (o) return o.closed || o.openMinute == null || o.closeMinute == null ? null : { open: o.openMinute, close: o.closeMinute }
+  const w = await prisma.weeklyHours.findUnique({ where: { weekday: weekdayOf(date) } })
+  return w?.openMinute == null || w.closeMinute == null ? null : { open: w.openMinute, close: w.closeMinute }
+}
+
+// ------------------------------------------------------------------ holds
+
+/** Release unpaid holds whose time is up. Called before reading availability and by the worker. */
+export async function expireHolds(now = new Date()) {
+  const due = await prisma.booking.findMany({ where: { status: 'held', holdExpiresAt: { lte: now } }, select: { id: true } })
+  if (!due.length) return 0
+  const ids = due.map((b) => b.id)
+  await prisma.$transaction([
+    prisma.booking.updateMany({ where: { id: { in: ids }, status: 'held' }, data: { status: 'expired' } }),
+    prisma.bookingItem.updateMany({ where: { bookingId: { in: ids } }, data: { active: false } }),
+  ])
+  return ids.length
+}
+
+/** Bookable date window for customers: today … today + daysAhead. */
+export async function bookingWindow(now = new Date()) {
+  const rules = await getRules()
+  const today = bkkToday(now)
+  return { rules, today, lastDate: addDays(today, rules.daysAhead) }
+}
+
+type ItemWithBooking = BookingItem & { booking: Pick<Booking, 'id' | 'code' | 'status' | 'source'> & { user: { name: string; phone: string | null; shortId: number } } }
+
+/**
+ * Grid for one date. `forStaff` also returns who booked each slot and allows any date.
+ */
+export async function dayAvailability(date: Ymd, opts: { now?: Date; forStaff?: boolean } = {}) {
+  const now = opts.now ?? new Date()
+  await expireHolds(now)
+  const [{ today, lastDate }, courts, hours, pricing] = await Promise.all([bookingWindow(now), activeCourts(), hoursFor(date), loadPricing()])
+  const bookable = date >= today && date <= lastDate
+  const base: DayAvailability = { date, open: !!hours, openMinute: hours?.open ?? null, closeMinute: hours?.close ?? null, bookable, courts, slots: [] }
+  const bookings: { courtId: number; minute: number; item: ItemWithBooking }[] = []
+  if (!hours) return { ...base, bookings }
+
+  const dayStart = toInstant(date, hours.open)
+  const dayEnd = toInstant(date, hours.close)
+  const [blocks, items] = await Promise.all([
+    prisma.courtBlock.findMany({ where: { startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } } }),
+    prisma.bookingItem.findMany({
+      where: { active: true, startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } },
+      include: { booking: { select: { id: true, code: true, status: true, source: true, user: { select: { name: true, phone: true, shortId: true } } } } },
+    }),
+  ])
+  const weekday = weekdayOf(date)
+  for (let m = hours.open; m + SLOT_MINUTES <= hours.close; m += SLOT_MINUTES) {
+    const start = toInstant(date, m)
+    const end = toInstant(date, m + SLOT_MINUTES)
+    const cells: Cell[] = courts.map((court) => {
+      const p = priceHour({ date, weekday, minute: m, courtId: court.id }, pricing.bands, pricing.promotions)
+      const cell: Cell = { courtId: court.id, state: 'free', price: p?.price ?? null, basePrice: p?.basePrice ?? null, promotionId: p?.promotionId ?? null }
+      const item = items.find((i) => i.courtId === court.id && i.startsAt < end && i.endsAt > start)
+      if (item) {
+        cell.state = 'booked'
+        if (opts.forStaff) bookings.push({ courtId: court.id, minute: m, item })
+      } else if (blocks.some((b) => (b.courtId == null || b.courtId === court.id) && b.startsAt < end && b.endsAt > start)) cell.state = 'blocked'
+      else if (start <= now) cell.state = 'past'
+      else if (!p) cell.state = 'noprice'
+      return cell
+    })
+    base.slots.push({ minute: m, cells })
+  }
+  return { ...base, bookings }
+}
+
+// ------------------------------------------------------------------ create hold
+
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+const newCode = () => 'BK-' + Array.from({ length: 5 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
+
+/** Postgres exclusion violation on BookingItem_no_overlap (two bookings on the same court & time). */
+export function isOverlapError(err: unknown): boolean {
+  const seen = new Set<unknown>()
+  const walk = (e: unknown): boolean => {
+    if (!e || typeof e !== 'object' || seen.has(e)) return false
+    seen.add(e)
+    const o = e as Record<string, unknown>
+    if (o.code === '23P01' || o.originalCode === '23P01') return true
+    if (typeof o.message === 'string' && o.message.includes('BookingItem_no_overlap')) return true
+    return walk(o.cause) || walk(o.meta)
+  }
+  return walk(err)
+}
+
+/**
+ * Turn a selection of hours into one held booking (unpaid, expires after rules.holdMinutes).
+ * Any earlier unpaid hold of the same customer is released first (one hold per customer).
+ */
+export async function createHold(userId: string, selection: SlotSelection[], opts: { now?: Date } = {}) {
+  const now = opts.now ?? new Date()
+  const { rules, today, lastDate } = await bookingWindow(now)
+  const unique = [...new Map(selection.map((s) => [`${s.courtId}|${s.date}|${s.minute}`, s])).values()]
+  if (!unique.length) throw new ApiError(400, 'VALIDATION')
+  if (rules.maxHoursPerBooking > 0 && unique.length * (SLOT_MINUTES / 60) > rules.maxHoursPerBooking) throw new ApiError(400, 'TOO_MANY_HOURS')
+
+  // Check every hour against the live grid of its date.
+  const priced: (SlotSelection & { price: number; basePrice: number; promotionId: number | null })[] = []
+  for (const date of [...new Set(unique.map((s) => s.date))].sort()) {
+    if (!isYmd(date) || date < today || date > lastDate) throw new ApiError(400, 'DATE_NOT_BOOKABLE')
+    const day = await dayAvailability(date, { now })
+    for (const s of unique.filter((x) => x.date === date)) {
+      const cell = day.slots.find((r) => r.minute === s.minute)?.cells.find((c) => c.courtId === s.courtId)
+      if (!cell) throw new ApiError(409, 'SLOT_UNAVAILABLE', undefined, s)
+      if (cell.state === 'booked') throw new ApiError(409, 'SLOT_TAKEN', undefined, s)
+      if (cell.state !== 'free' || cell.price == null) throw new ApiError(409, 'SLOT_UNAVAILABLE', undefined, s)
+      priced.push({ ...s, price: cell.price, basePrice: cell.basePrice!, promotionId: cell.promotionId })
+    }
+  }
+
+  // Merge neighbouring hours on the same court into one item.
+  priced.sort((a, b) => a.courtId - b.courtId || a.date.localeCompare(b.date) || a.minute - b.minute)
+  const items: Prisma.BookingItemCreateWithoutBookingInput[] = []
+  let run: typeof priced = []
+  const flush = () => {
+    if (!run.length) return
+    const f = run[0]!, l = run[run.length - 1]!
+    items.push({
+      court: { connect: { id: f.courtId } },
+      startsAt: toInstant(f.date, f.minute),
+      endsAt: toInstant(l.date, l.minute + SLOT_MINUTES),
+      price: run.reduce((n, h) => n + h.price, 0),
+      basePrice: run.reduce((n, h) => n + h.basePrice, 0),
+      breakdown: run.map((h) => ({ minute: h.minute, price: h.price, basePrice: h.basePrice, promotionId: h.promotionId })),
+    })
+    run = []
+  }
+  for (const h of priced) {
+    const prev = run[run.length - 1]
+    if (prev && !(prev.courtId === h.courtId && prev.date === h.date && prev.minute + SLOT_MINUTES === h.minute)) flush()
+    run.push(h)
+  }
+  flush()
+
+  const total = items.reduce((n, i) => n + (i.price as number), 0)
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const old = await tx.booking.findMany({ where: { userId, status: 'held' }, select: { id: true } })
+        if (old.length) {
+          const ids = old.map((b) => b.id)
+          await tx.booking.updateMany({ where: { id: { in: ids } }, data: { status: 'cancelled', cancelledAt: now, cancelReason: 'replaced' } })
+          await tx.bookingItem.updateMany({ where: { bookingId: { in: ids } }, data: { active: false } })
+        }
+        return tx.booking.create({
+          data: {
+            code: newCode(),
+            userId,
+            source: 'online',
+            status: 'held',
+            holdExpiresAt: new Date(now.getTime() + rules.holdMinutes * 60_000),
+            totalAmount: total,
+            items: { create: items },
+          },
+        })
+      })
+    } catch (err) {
+      if (isOverlapError(err)) throw new ApiError(409, 'SLOT_TAKEN')
+      const code = (err as { code?: string }).code
+      if (code === 'P2002' && attempt < 3) continue // booking code collision: try another
+      throw err
+    }
+  }
+}
+
+// ------------------------------------------------------------------ serialisation
+
+type BookingFull = Booking & { items: (BookingItem & { court: Court })[] }
+
+export async function bookingDto(b: BookingFull, rules?: BookingRules): Promise<BookingDto> {
+  const r = rules ?? (await getRules())
+  const items = [...b.items].sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime() || x.courtId - y.courtId)
+  const first = items[0]?.startsAt ?? b.createdAt
+  return {
+    id: b.id,
+    code: b.code,
+    status: b.status as BookingDto['status'],
+    source: b.source,
+    totalAmount: b.totalAmount,
+    baseAmount: items.reduce((n, i) => n + i.basePrice, 0),
+    holdExpiresAt: b.holdExpiresAt?.toISOString() ?? null,
+    paidAt: b.paidAt?.toISOString() ?? null,
+    paymentMethod: b.paymentMethod,
+    createdAt: b.createdAt.toISOString(),
+    cancelReason: b.cancelReason,
+    startsAt: first.toISOString(),
+    canChangeUntil: new Date(first.getTime() - r.changeHoursBefore * 3_600_000).toISOString(),
+    items: items.map((i) => {
+      const s = fromInstant(i.startsAt)
+      return {
+        id: i.id,
+        courtId: i.courtId,
+        courtName: i.court.name as Localized,
+        date: s.ymd,
+        startMinute: s.minute,
+        endMinute: s.minute + Math.round((i.endsAt.getTime() - i.startsAt.getTime()) / 60_000),
+        price: i.price,
+        basePrice: i.basePrice,
+      }
+    }),
+  }
+}
+
+export const bookingInclude = { items: { include: { court: true } } } as const

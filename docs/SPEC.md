@@ -144,25 +144,29 @@ Every account has exactly one role. Staff roles are assigned by an Administrator
 
 ## 6. Booking rules (all adjustable in admin; defaults shown)
 
+Agreed with Panupun on 2026-12-09.
+
 | Setting | Default |
 |---|---|
-| Courts | Court 1, Court 2, Court 3 (add / rename / deactivate; never hard-delete) |
+| Courts | Court 1, Court 2, Court 3: customers **choose their court** (add / rename / deactivate; never hard-delete) |
 | Time zone | Asia/Bangkok |
-| Slot length | 60 min |
-| Opening hours (weekly template) | Every day 10:00 – 20:00 |
-| Booking length | min 1 slot, max 3 consecutive slots per court |
-| Multiple courts in one booking | Allowed (e.g. 2 courts 18:00–20:00) |
-| How far ahead | 30 days |
-| Payment hold | 10 min — unpaid selections are released automatically |
-| Customer cancellation | Free, full refund, if > 24 h before start; not allowed after (staff can override) |
-| Customer reschedule | Free if > 24 h before start, same price band or pay difference |
-| Max active future bookings per customer | 3 |
+| Slot length | 60 min, starting on the hour |
+| Opening hours (weekly template) | Every day 07:00 – 22:00 |
+| Booking length | **No limit** (min 1 slot); several courts in one booking allowed |
+| How far ahead | **15 days** |
+| Payment hold | 10 min; unpaid selections are released automatically; one unpaid hold per customer |
+| Cancellation | **Not possible once paid. No refunds, whatever the reason.** |
+| Change date/time | Allowed **more than 24 h before** the start; not within 24 h (details: open question below) |
+| Can't come | The customer may let other people play instead (nothing to do in the system) |
+| Can't come and nobody can replace them | Booking can be converted into a **ticket** to play later (rules: open question below) |
+| Walk-ins | Allowed if the court is free; staff record them and take cash. Online bookings always have priority |
+| Equipment rental | 50 THB per booking: handled at the counter, **not** in the system |
 
 ### Schedule model (lesson from Holbaek round 2)
-1. **Weekly template** — open/close time per weekday.
-2. **Date overrides** — "closed on 13 Apr" or "open 12:00–18:00 on 31 Dec".
-3. **Court blocks** — one court unavailable for a time range (maintenance, private event),
-   with an internal note.
+1. **Weekly template**: open/close time per weekday.
+2. **Date overrides**: "closed on 13 Apr" or "open 12:00–18:00 on 31 Dec".
+3. **Court blocks**: one court (or all) unavailable for a time range (maintenance, private
+   event), with an internal note.
 
 Availability = template ∩ overrides − blocks − existing bookings.
 
@@ -176,22 +180,24 @@ people press "Pay" in the same millisecond.
 ## 7. Pricing & promotions
 
 ### Price rules
-Price per court per slot comes from **time bands**, defined per weekday:
+Price per court per hour comes from **time bands**, optionally per weekday:
 
-| Band | Default price |
+| Band | Normal price |
 |---|---|
-| 10:00 – 17:00 | **400 THB / hour** |
-| 17:00 – 20:00 | **500 THB / hour** |
+| 07:00 – 17:00 | **350 THB / hour** |
+| 17:00 – 22:00 | **400 THB / hour** |
 
-A booking that crosses bands is priced slot by slot (16:00–18:00 = 400 + 500 = 900 THB).
-Date overrides can use a different band set (e.g. public holidays priced as peak).
+A booking that crosses bands is priced hour by hour.
 
 ### Promotions
 - Date range (from – to), optional weekdays, optional time range, optional courts.
-- Effect: fixed price per slot **or** percent off.
-- Name + description shown to customers in all languages ("Grand-opening −20%").
-- If several promotions match a slot, the one giving the lowest price wins.
-- Price shown in the grid = price the customer pays. No surprises at checkout.
+- Effect: **THB off per hour**, **fixed price per hour**, or **percent off**.
+- Name + description shown to customers in all languages ("Opening promotion").
+- If several promotions match an hour, the one giving the lowest price wins.
+- The price shown in the grid = the price the customer pays.
+
+Launch promotion **until 31 Jan 2027**: −50 THB/hour → 07–17 **300**, 17–22 **350**.
+Example: 16:00–18:00 = 300 + 350 = **650 THB**.
 
 Price changes never alter bookings that are already paid.
 
@@ -426,7 +432,7 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | 4 | Shopee/Lazada, Google Maps, social media links | Dad |
 | 5 | Logo, brand colours, court photos | Dad / Ken |
 | 6 | Contact phone shown in the app; LINE OA ID | Dad |
-| 7 | Final cancellation / refund policy wording (Thai) | Dad |
+| 7 | Ticket rules: who converts, deadline, value (hours or THB), expiry; change-booking price differences | Dad |
 | 8 | Resend: verify `pnpickleballclub.com` for sending email | Ken |
 | 9 | Privacy policy + terms pages (needed for LINE email permission and Facebook login) | Ken / Dad |
 | 10 | Cloudflare → Rules → Managed Transforms → "Add visitor location headers" (city in login history) | Ken |
@@ -440,8 +446,8 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | M0 ✅ | Spec (this document) | Agreed scope |
 | M1 ✅ | Infrastructure skeleton | `setup.sh`, prod + staging live on all 4 subdomains, backups, deploy/rollback |
 | M2 ✅ | Auth & roles | LINE (LIFF) + email login, roles, 2FA, audit + login log |
-| M3 | Booking core | Courts, schedule, prices/promotions, availability grid, holds |
-| M4 | Payments & notifications | PromptPay, webhooks, refunds, receipts, LINE + email messages |
+| M3 ✅ | Booking core | Courts, schedule, prices/promotions, availability grid, holds (staging; test payment only) |
+| M4 | Payments & notifications | PromptPay, webhooks, receipts, LINE + email messages (no refunds: SPEC §6) |
 | M5 | Staff tools | Today view, check-in, no-show, walk-in |
 | M6 | Admin | Texts, pages, integrations, backups, staff management, dashboard |
 | M7 | Polish & launch | Rich menu, translations, large-font testing, UAT with Dad, go-live |

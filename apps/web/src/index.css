@@ -34,3 +34,8 @@ h1, h2, h3, button, .font-display {
   background: linear-gradient(135deg, var(--color-brand-950) 0%, var(--color-brand-800) 60%, var(--color-brand-600) 100%);
   border-bottom: 4px solid var(--color-lime);
 }
+
+/* "Booked" cells: diagonal stripes so the state is clear without relying on colour. */
+.stripes {
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgb(0 0 0 / 0.07) 6px 12px);
+}

@@ -12,6 +12,10 @@ const MAP: Record<string, TextKey> = {
   NOT_SELF: 'error.notSelf',
   NOT_FOUND: 'error.notFound',
   VALIDATION: 'error.validation',
+  SLOT_TAKEN: 'book.slotTaken',
+  SLOT_UNAVAILABLE: 'book.slotUnavailable',
+  HOLD_EXPIRED: 'error.holdExpired',
+  INVALID_STATE: 'error.invalidState',
   // Better Auth codes
   INVALID_EMAIL_OR_PASSWORD: 'auth.error.invalidCredentials',
   EMAIL_NOT_VERIFIED: 'auth.error.emailNotVerified',

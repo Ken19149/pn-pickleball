@@ -37,6 +37,7 @@ model User {
   twoFactor   TwoFactor?
   loginEvents LoginEvent[]
   auditLogs   AuditLog[]   @relation("actor")
+  bookings    Booking[]    @relation("bookingUser")
 
   @@index([role])
 }
@@ -144,4 +145,136 @@ model AuditLog {
 
   @@index([at])
   @@index([entity, entityId])
+}
+
+// ------------------------------------------------------------------ courts & schedule (SPEC §6)
+
+model Court {
+  id        Int      @id @default(autoincrement())
+  /// { th, en, zh }
+  name      Json
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  blocks CourtBlock[]
+  items  BookingItem[]
+}
+
+/// Weekly template. weekday 0 = Sunday … 6 = Saturday. Minutes after midnight (Bangkok); null = closed.
+model WeeklyHours {
+  weekday     Int  @id
+  openMinute  Int?
+  closeMinute Int?
+}
+
+/// Exceptions for a single date (Bangkok date).
+model DateOverride {
+  date        DateTime @id @db.Date
+  closed      Boolean  @default(false)
+  openMinute  Int?
+  closeMinute Int?
+  note        String?
+  updatedAt   DateTime @updatedAt
+}
+
+/// A court (or all courts when courtId is null) unavailable for a period.
+model CourtBlock {
+  id          String   @id @default(cuid())
+  courtId     Int?
+  court       Court?   @relation(fields: [courtId], references: [id])
+  startsAt    DateTime
+  endsAt      DateTime
+  reason      String
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([startsAt])
+}
+
+// ------------------------------------------------------------------ pricing (SPEC §7)
+
+/// Normal price per court per hour for a time range. weekdays empty = every day.
+model PriceBand {
+  id          Int   @id @default(autoincrement())
+  weekdays    Int[]
+  startMinute Int
+  endMinute   Int
+  price       Int
+  sortOrder   Int   @default(0)
+}
+
+model Promotion {
+  id          Int      @id @default(autoincrement())
+  /// { th, en, zh }
+  name        Json
+  description Json?
+  /// Bangkok dates, inclusive
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  /// empty = every day
+  weekdays    Int[]
+  startMinute Int?
+  endMinute   Int?
+  /// empty = all courts
+  courtIds    Int[]
+  /// amount = THB off per hour · fixed = price per hour · percent = % off
+  type        String
+  value       Int
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ------------------------------------------------------------------ bookings
+
+model Booking {
+  id            String    @id @default(cuid())
+  /// Short code shown to customers, e.g. BK-7K3Q9
+  code          String    @unique
+  userId        String
+  user          User      @relation("bookingUser", fields: [userId], references: [id])
+  createdById   String?
+  /// online | walkin | staff
+  source        String    @default("online")
+  /// held | confirmed | cancelled | expired | completed | no_show
+  status        String
+  holdExpiresAt DateTime?
+  totalAmount   Int
+  paidAt        DateTime?
+  /// stripe | cash | transfer | test
+  paymentMethod String?
+  note          String?
+  cancelledAt   DateTime?
+  cancelledById String?
+  cancelReason  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  items BookingItem[]
+
+  @@index([userId, createdAt])
+  @@index([status, holdExpiresAt])
+}
+
+/// One court for one continuous time range. `active` mirrors held/confirmed so the
+/// database can refuse overlaps (exclusion constraint added in the migration SQL).
+model BookingItem {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  courtId     Int
+  court       Court    @relation(fields: [courtId], references: [id])
+  startsAt    DateTime
+  endsAt      DateTime
+  /// What the customer pays for this range, and the normal price before promotions
+  price       Int
+  basePrice   Int
+  /// Per-hour breakdown: [{ start, price, basePrice, promotionId }]
+  breakdown   Json
+  active      Boolean  @default(true)
+
+  @@index([courtId, startsAt])
+  @@index([bookingId])
 }

@@ -8,6 +8,9 @@ import { StepUpProvider } from '../../components/StepUp.tsx'
 import { cx } from '../../components/ui.tsx'
 
 const NAV: { to: string; label: TextKey; perm: Permission }[] = [
+  { to: '/admin/today', label: 'admin.nav.today', perm: 'schedule.view' },
+  { to: '/admin/schedule', label: 'admin.nav.schedule', perm: 'schedule.view' },
+  { to: '/admin/pricing', label: 'admin.nav.pricing', perm: 'pricing.manage' },
   { to: '/admin/users', label: 'admin.nav.users', perm: 'customer.view' },
   { to: '/admin/audit', label: 'admin.nav.audit', perm: 'audit.view' },
   { to: '/admin/integrations', label: 'admin.nav.integrations', perm: 'integrations.manage' },
@@ -90,5 +93,5 @@ export function AdminLayout() {
 export function AdminHome() {
   const { data: me } = useMe()
   if (!me) return null
-  return <Navigate to={me.permissions.includes('customer.view') ? '/admin/users' : '/profile'} replace />
+  return <Navigate to={me.permissions.includes('schedule.view') ? '/admin/today' : '/profile'} replace />
 }
