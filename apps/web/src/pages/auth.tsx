@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { WEB_URL } from '../lib/api.ts'
 import { authClient } from '../lib/auth-client.ts'
-import { errorKey } from '../lib/errors.ts'
+import { errorKey, lineErrorKey } from '../lib/errors.ts'
 import { useI18n } from '../lib/i18n.tsx'
 import { refreshMe, usePublicConfig } from '../lib/queries.ts'
 import { Centered } from '../components/Layout.tsx'
@@ -21,7 +21,7 @@ function LineButton({ callback = '/', divider }: { callback?: string; divider: s
       loading={loading}
       onClick={async () => {
         setLoading(true)
-        await authClient.signIn.social({ provider: 'line', callbackURL: WEB_URL + callback, errorCallbackURL: `${WEB_URL}/login?error=line` })
+        await authClient.signIn.social({ provider: 'line', callbackURL: WEB_URL + callback, errorCallbackURL: `${WEB_URL}/login` })
       }}
     >
       <svg viewBox="0 0 24 24" className="size-6" aria-hidden fill="currentColor">
@@ -84,7 +84,7 @@ export function Login() {
           <p className="text-white/90">{t('auth.login.sub')}</p>
         </div>
         <div className="p-5">
-          {params.get('error') && <div className="mb-4"><Alert kind="error">{t('auth.error.line')}</Alert></div>}
+          {lineErrorKey(params.get('error')) && <div className="mb-4"><Alert kind="error">{t(lineErrorKey(params.get('error'))!)}</Alert></div>}
           <LineButton callback={next} divider={t('auth.orEmail')} />
           <form onSubmit={submit} className="flex flex-col gap-4">
             <Field label={t('auth.email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />

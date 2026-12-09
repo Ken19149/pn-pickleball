@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { LOCALES, isLocale, type LoginEventDto, type Me } from '@pnpb/shared'
 import { api, WEB_URL } from '../lib/api.ts'
 import { authClient } from '../lib/auth-client.ts'
-import { errorKey } from '../lib/errors.ts'
+import { errorKey, lineErrorKey } from '../lib/errors.ts'
 import { useI18n } from '../lib/i18n.tsx'
 import { refreshMe, useMe, usePublicConfig } from '../lib/queries.ts'
 import { logout } from '../components/AccountMenu.tsx'
@@ -74,6 +74,16 @@ function Details({ me }: { me: Me }) {
   )
 }
 
+/** Message after coming back from LINE's "connect" screen. */
+function LineResult() {
+  const { t } = useI18n()
+  const [params] = useSearchParams()
+  const errorText = lineErrorKey(params.get('error'))
+  if (errorText) return <div className="mb-4"><Alert kind="error">{t(errorText)}</Alert></div>
+  if (params.get('line') === 'connected') return <div className="mb-4"><Alert kind="success">{t('profile.lineConnected')}</Alert></div>
+  return null
+}
+
 function Logins({ me }: { me: Me }) {
   const { t } = useI18n()
   const { data: config } = usePublicConfig()
@@ -85,12 +95,13 @@ function Logins({ me }: { me: Me }) {
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   return (
     <Card title={t('profile.logins')}>
+      <LineResult />
       <ul className="mb-4 flex flex-wrap gap-2">
         {hasLine && <Badge tone="green">LINE ✓</Badge>}
         {hasPassword && <Badge tone="green">{t('auth.email')} ✓</Badge>}
       </ul>
       {!hasLine && config?.line.enabled && (
-        <Button variant="line" onClick={() => authClient.linkSocial({ provider: 'line', callbackURL: `${WEB_URL}/profile` })}>
+        <Button variant="line" onClick={() => authClient.linkSocial({ provider: 'line', callbackURL: `${WEB_URL}/profile?line=connected`, errorCallbackURL: `${WEB_URL}/profile` })}>
           {t('profile.connectLine')}
         </Button>
       )}

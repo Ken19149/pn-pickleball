@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ROLES, type AdminUserRow, type AuditRow, type LoginEventDto, type Role } from '@pnpb/shared'
 import { api } from '../../lib/api.ts'
@@ -65,6 +65,7 @@ export function UserDetail() {
   const { t } = useI18n()
   const f = useFormat()
   const stepUp = useStepUp()
+  const navigate = useNavigate()
   const { data: me } = useMe()
   const key = ['admin', 'user', id]
   const { data, error } = useQuery({
@@ -154,7 +155,7 @@ export function UserDetail() {
         </Card>
       )}
 
-      {!self && !protectedOwner && (can('user.2fa.reset') || can('user.deactivate')) && (
+      {!self && !protectedOwner && (can('user.2fa.reset') || can('user.deactivate') || can('user.delete')) && (
         <Card title={t('admin.users.dangerZone')}>
           <div className="flex flex-col gap-3 sm:flex-row">
             {can('user.2fa.reset') && u.twoFactorEnabled && (
@@ -173,6 +174,27 @@ export function UserDetail() {
                 </Button>
               ))}
           </div>
+          {can('user.delete') && u.role === 'customer' && !u.isOwner && (
+            <div className="mt-4 border-t-2 border-gray-200 pt-4">
+              <p className="mb-2 text-sm text-gray-700">{t('admin.users.deleteHelp')}</p>
+              <Button
+                variant="danger"
+                onClick={async () => {
+                  if (!confirm(t('admin.users.deleteConfirm', { name: u.name }))) return
+                  setMsg(null)
+                  try {
+                    await stepUp(() => api(`/api/admin/users/${u.id}`, { method: 'DELETE' }))
+                    await queryClient.invalidateQueries({ queryKey: ['admin'] })
+                    navigate('/admin/users', { replace: true })
+                  } catch (err) {
+                    setMsg({ kind: 'error', text: t(errorKey(err)) })
+                  }
+                }}
+              >
+                {t('admin.users.delete')}
+              </Button>
+            </div>
+          )}
         </Card>
       )}
 

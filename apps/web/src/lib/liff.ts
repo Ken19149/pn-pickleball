@@ -7,11 +7,12 @@ import { refreshMe } from './queries.ts'
  * LIFF gives us a LINE ID token, which the API verifies with LINE.
  * Outside LINE nothing happens (normal "Login with LINE" button is used instead).
  */
-export async function liffAutoLogin(config: PublicConfig, alreadySignedIn: boolean): Promise<void> {
+export async function liffAutoLogin(config: PublicConfig, alreadySignedIn: boolean, onBusy: (busy: boolean) => void = () => {}): Promise<void> {
   const liffId = config.line.liffId
   if (!liffId || !config.line.enabled || alreadySignedIn) return
   const inLine = /Line\//i.test(navigator.userAgent) || new URLSearchParams(location.search).has('liff.state')
   if (!inLine) return
+  onBusy(true)
   const { default: liff } = await import('@line/liff')
   await liff.init({ liffId })
   if (!liff.isLoggedIn()) {

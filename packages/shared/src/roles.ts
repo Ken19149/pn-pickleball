@@ -23,6 +23,7 @@ export const PERMISSIONS = [
   'integrations.manage', // API keys
   'backup.manage', // download / restore
   'user.deactivate',
+  'user.delete', // delete a customer account without paid bookings
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 

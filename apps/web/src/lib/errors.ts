@@ -16,6 +16,8 @@ const MAP: Record<string, TextKey> = {
   SLOT_UNAVAILABLE: 'book.slotUnavailable',
   HOLD_EXPIRED: 'error.holdExpired',
   INVALID_STATE: 'error.invalidState',
+  NOT_CUSTOMER: 'error.notCustomer',
+  HAS_PAID_BOOKINGS: 'error.hasPaidBookings',
   // Better Auth codes
   INVALID_EMAIL_OR_PASSWORD: 'auth.error.invalidCredentials',
   EMAIL_NOT_VERIFIED: 'auth.error.emailNotVerified',
@@ -25,6 +27,14 @@ const MAP: Record<string, TextKey> = {
   INVALID_TOKEN: 'auth.error.invalidToken',
   ACCOUNT_DEACTIVATED: 'auth.error.deactivated',
   TOO_MANY_REQUESTS: 'error.tooManyAttempts',
+}
+
+/** `?error=` codes Better Auth adds when a LINE login/connect comes back with a problem. */
+export function lineErrorKey(code: string | null): TextKey | null {
+  if (!code) return null
+  if (code === 'account_already_linked_to_different_user') return 'auth.error.lineInUse'
+  if (code === 'account_not_linked') return 'auth.error.lineEmailInUse'
+  return 'auth.error.line'
 }
 
 /** Any error (our API, Better Auth, network) → translation key. */

@@ -149,6 +149,29 @@ export const adminRoutes = new Hono<AppEnv>()
     return c.json(await toRow(updated))
   })
 
+  // Removes a customer and everything that is theirs (logins, sessions, unpaid holds).
+  // Paid bookings are business records, so those accounts can only be deactivated.
+  .delete('/users/:id', requirePermission('user.delete'), requireStepUp, async (c) => {
+    const actor = currentUser(c)
+    const target = await findTarget(c.req.param('id'))
+    guardTarget(actor, target)
+    if (target.role !== 'customer' || target.isOwner) throw new ApiError(409, 'NOT_CUSTOMER')
+    await prisma.$transaction(async (tx) => {
+      if (await tx.booking.count({ where: { userId: target.id, paidAt: { not: null } } })) throw new ApiError(409, 'HAS_PAID_BOOKINGS')
+      await tx.booking.deleteMany({ where: { userId: target.id } })
+      await tx.user.delete({ where: { id: target.id } })
+    })
+    await audit({
+      actorId: actor.id,
+      action: 'user.delete',
+      entity: 'user',
+      entityId: target.id,
+      before: { shortId: target.shortId, name: target.name, email: target.email, phone: target.phone, providers: target.accounts.map((a) => a.providerId) },
+      ip: requestInfo(c.req.raw.headers).ip,
+    })
+    return c.json({ ok: true })
+  })
+
   // ---------------------------------------------------------------- audit log
   .get('/audit', requirePermission('audit.view'), async (c) => {
     const page = Math.max(1, Number(c.req.query('page') ?? 1))

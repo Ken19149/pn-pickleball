@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Outlet } from 'react-router'
 import { LOCALES, LOCALE_LABELS, type Locale } from '@pnpb/shared'
 import { api, environment } from '../lib/api.ts'
@@ -49,12 +49,28 @@ function useLocaleFromProfile() {
   }, [me, chosen, locale, setLocale])
 }
 
-function useLiff() {
+/** Inside LINE: log in automatically. Returns true while that is happening. */
+function useLiff(): boolean {
   const { data: config } = usePublicConfig()
   const { data: me, isSuccess } = useMe()
+  const [busy, setBusy] = useState(false)
   useEffect(() => {
-    if (config && isSuccess) liffAutoLogin(config, !!me).catch((e) => console.warn('LIFF login failed', e))
+    if (config && isSuccess)
+      liffAutoLogin(config, !!me, setBusy)
+        .catch((e) => console.warn('LIFF login failed', e))
+        .finally(() => setBusy(false))
   }, [config, isSuccess, me])
+  return busy
+}
+
+function LiffOverlay() {
+  const { t } = useI18n()
+  return (
+    <div role="status" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-brand-950/90 text-white">
+      <img src="/brand/logo-192.webp" alt="" className="size-24 animate-pulse" />
+      <p className="font-display text-xl font-bold">{t('liff.loggingIn')}</p>
+    </div>
+  )
 }
 
 export function StagingBanner() {
@@ -68,9 +84,10 @@ export function Layout() {
   const { t } = useI18n()
   const { data: me } = useMe()
   useLocaleFromProfile()
-  useLiff()
+  const liffBusy = useLiff()
   return (
     <div className="flex min-h-dvh flex-col bg-brand-50 text-gray-900">
+      {liffBusy && <LiffOverlay />}
       <StagingBanner />
       <header className="brand-header text-white">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
