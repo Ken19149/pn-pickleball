@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import type { LoginEventDto, Me } from '@pnpb/shared'
+import { LOCALES, isLocale, type LoginEventDto, type Me } from '@pnpb/shared'
 import { api, WEB_URL } from '../lib/api.ts'
 import { authClient } from '../lib/auth-client.ts'
 import { errorKey } from '../lib/errors.ts'
@@ -10,12 +10,14 @@ import { refreshMe, useMe, usePublicConfig } from '../lib/queries.ts'
 import { logout } from '../components/AccountMenu.tsx'
 import { LoginHistory } from '../components/LoginHistory.tsx'
 import { useStepUp } from '../components/StepUp.tsx'
-import { Alert, Badge, Button, Card, Field, PageTitle } from '../components/ui.tsx'
+import { Alert, Badge, Button, Card, Field, PageTitle, Select } from '../components/ui.tsx'
 import { NewPasswordFields, PasswordField } from './auth.tsx'
 import { RecoveryCodes } from './TwoFactor.tsx'
 
+const LANGUAGE_NAMES = { th: 'ไทย', en: 'English', zh: '中文' } as const
+
 function Details({ me }: { me: Me }) {
-  const { t } = useI18n()
+  const { t, setLocale } = useI18n()
   const [name, setName] = useState(me.name)
   const [phone, setPhone] = useState(me.phone ?? '')
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
@@ -51,6 +53,23 @@ function Details({ me }: { me: Me }) {
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
         <Button type="submit" loading={loading}>{t('common.save')}</Button>
       </form>
+      <div className="mt-4 border-t-2 border-gray-200 pt-4">
+        <Select
+          label={t('profile.language')}
+          hint={t('profile.languageHint')}
+          value={me.locale}
+          onChange={async (e) => {
+            const l = e.target.value
+            if (!isLocale(l)) return
+            setLocale(l)
+            await api('/api/me', { method: 'PATCH', json: { locale: l } }).then(refreshMe, () => {})
+          }}
+        >
+          {LOCALES.map((l) => (
+            <option key={l} value={l} lang={l}>{LANGUAGE_NAMES[l]}</option>
+          ))}
+        </Select>
+      </div>
     </Card>
   )
 }

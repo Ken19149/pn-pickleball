@@ -119,9 +119,13 @@ async function buildAuth() {
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => {
-            const locale = (user as Record<string, unknown>).locale
-            return { data: { ...user, locale: isLocale(locale) ? locale : 'th' } }
+          before: async (user, ctx) => {
+            // Email sign-up sends the language picked on the site. LINE sign-ups don't,
+            // so fall back to the phone/browser language.
+            const sent = (user as Record<string, unknown>).locale
+            const fromSignUpForm = ctx?.path?.startsWith('/sign-up') && isLocale(sent)
+            const locale = fromSignUpForm ? sent : localeFromHeader((ctx?.request?.headers ?? ctx?.headers)?.get('accept-language'))
+            return { data: { ...user, locale: locale ?? 'th' } }
           },
         },
       },
@@ -143,6 +147,15 @@ async function buildAuth() {
       },
     },
   })
+}
+
+/** First supported language in an Accept-Language header, e.g. "en-US,en;q=0.9" → en. */
+function localeFromHeader(header: string | null | undefined): string | undefined {
+  for (const part of (header ?? '').split(',')) {
+    const lang = part.split(';')[0]!.trim().slice(0, 2).toLowerCase()
+    if (isLocale(lang)) return lang
+  }
+  return undefined
 }
 
 type Ctx = { path?: string; params?: Record<string, string>; body?: unknown } | null | undefined

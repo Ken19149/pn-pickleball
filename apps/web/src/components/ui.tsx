@@ -66,7 +66,7 @@ export function Field({
   )
 }
 
-export function Select({ label, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+export function Select({ label, hint, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1 block font-medium text-gray-900">{label}</span>
@@ -76,6 +76,7 @@ export function Select({ label, children, ...rest }: SelectHTMLAttributes<HTMLSe
       >
         {children}
       </select>
+      {hint && <span className="mt-1 block text-sm text-gray-700">{hint}</span>}
     </label>
   )
 }

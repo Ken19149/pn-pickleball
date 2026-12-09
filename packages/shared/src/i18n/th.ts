@@ -303,4 +303,7 @@ export const th = {
   "error.slotTaken": "มีคนจองช่องเวลานี้ไปก่อนแล้ว",
   "error.holdExpired": "หมดเวลาชำระเงินแล้ว กรุณาจองใหม่",
   "error.invalidState": "ทำรายการนี้กับการจองนี้ไม่ได้",
+  "profile.language": "ภาษาที่ต้องการ",
+  "profile.languageHint": "ใช้สำหรับอีเมลและข้อความ LINE ที่ส่งถึงคุณ",
+  "settings.line.mismatch": "LIFF ID ไม่ตรงกับ Channel ID: LIFF ID ต้องขึ้นต้นด้วย Channel ID ของช่อง LINE Login ({channel}) กรุณาใส่ Channel ID และ Channel secret ของช่อง LINE Login (ไม่ใช่ Messaging API)",
 } as const

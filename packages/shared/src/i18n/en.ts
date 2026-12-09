@@ -304,4 +304,7 @@ export const en: Partial<Record<keyof typeof th, string>> = {
   "error.slotTaken": "Someone already booked this time",
   "error.holdExpired": "Payment time ran out. Please book again.",
   "error.invalidState": "This cannot be done for this booking",
+  "profile.language": "Preferred language",
+  "profile.languageHint": "Used for the emails and LINE messages we send you",
+  "settings.line.mismatch": "LIFF ID does not match the Channel ID: a LIFF ID starts with the ID of its LINE Login channel ({channel}). Enter the Channel ID and secret of the LINE Login channel (not the Messaging API channel).",
 }

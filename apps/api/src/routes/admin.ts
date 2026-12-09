@@ -220,6 +220,9 @@ export const adminRoutes = new Hono<AppEnv>()
     }
     const [id, secret] = await Promise.all([getSetting('line.channelId'), getSetting('line.channelSecret')])
     if (!id || !secret) return c.json({ ok: false, message: 'Channel ID and channel secret are required' })
+    const liffChannel = (await getSetting('line.liffId'))?.trim().split('-')[0]
+    if (liffChannel && liffChannel !== id.trim())
+      return c.json({ ok: false, message: `The LIFF ID belongs to channel ${liffChannel}, but the Channel ID is ${id}. Use the Channel ID and secret of the LINE Login channel.` })
     const res = await fetch('https://api.line.me/v2/oauth/accessToken', {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },

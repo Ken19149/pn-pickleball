@@ -304,4 +304,7 @@ export const zh: Partial<Record<keyof typeof th, string>> = {
   "error.slotTaken": "该时段已被预订",
   "error.holdExpired": "付款超时，请重新预订。",
   "error.invalidState": "此预订无法执行该操作",
+  "profile.language": "首选语言",
+  "profile.languageHint": "用于发送给您的邮件和 LINE 消息",
+  "settings.line.mismatch": "LIFF ID 与 Channel ID 不匹配：LIFF ID 以其 LINE Login 渠道的 ID（{channel}）开头。请填写 LINE Login 渠道（而非 Messaging API 渠道）的 Channel ID 和密钥。",
 }

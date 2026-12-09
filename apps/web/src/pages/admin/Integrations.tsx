@@ -116,6 +116,15 @@ function Copy({ label, value }: { label: string; value: string }) {
   )
 }
 
+/** A LIFF ID starts with its LINE Login channel's ID; a Messaging API channel ID here breaks login. */
+function LineMismatch({ rows }: { rows: Row[] }) {
+  const { t } = useI18n()
+  const channelId = rows.find((r) => r.key === 'line.channelId')?.value?.trim()
+  const liffChannel = rows.find((r) => r.key === 'line.liffId')?.value?.trim().split('-')[0]
+  if (!channelId || !liffChannel || channelId === liffChannel) return null
+  return <Alert kind="error">{t('settings.line.mismatch', { channel: liffChannel })}</Alert>
+}
+
 export function Integrations() {
   const { t } = useI18n()
   const { data } = useQuery({ queryKey: ['admin', 'integrations'], queryFn: () => api<Row[]>('/api/admin/integrations') })
@@ -131,6 +140,7 @@ export function Integrations() {
           <Copy label="LIFF Endpoint URL" value={WEB_URL} />
         </div>
         {group('line')}
+        <LineMismatch rows={data} />
         <TestButton service="line" />
       </Card>
       <Card title={t('settings.group.email')}>
