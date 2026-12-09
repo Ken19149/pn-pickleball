@@ -1,4 +1,5 @@
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { logout } from '../../components/AccountMenu.tsx'
 import type { Permission, TextKey } from '@pnpb/shared'
 import { useI18n } from '../../lib/i18n.tsx'
 import { useMe } from '../../lib/queries.ts'
@@ -17,6 +18,7 @@ export function AdminLayout() {
   const { t } = useI18n()
   const { data: me, isLoading } = useMe()
   const loc = useLocation()
+  const navigate = useNavigate()
   if (isLoading) return null
   if (!me) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />
   if (!me.isStaff) return <Navigate to="/" replace />
@@ -27,12 +29,12 @@ export function AdminLayout() {
 
   return (
     <StepUpProvider>
-      <div className="flex min-h-dvh flex-col bg-gray-100 text-gray-900">
+      <div className="flex min-h-dvh flex-col bg-brand-50 text-gray-900">
         <StagingBanner />
-        <header className="bg-brand-900 text-white">
+        <header className="brand-header text-white">
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <Link to="/admin" className="flex items-center gap-2 text-lg font-bold">
-              <img src="/favicon.svg" alt="" className="size-8" />
+              <img src="/brand/logo-96.png" alt="" className="size-10" />
               {t('admin.title')}
             </Link>
             <LanguageSwitcher dark />
@@ -42,7 +44,7 @@ export function AdminLayout() {
               <NavLink
                 key={n.to}
                 to={n.to}
-                className={({ isActive }) => cx('shrink-0 rounded-full px-4 py-2 font-medium', isActive ? 'bg-white text-brand-900' : 'text-white')}
+                className={({ isActive }) => cx('shrink-0 rounded-full px-4 py-2 font-medium', isActive ? 'bg-lime text-brand-950' : 'text-white')}
               >
                 {t(n.label)}
               </NavLink>
@@ -66,6 +68,9 @@ export function AdminLayout() {
             <div className="mt-auto flex flex-col gap-1 border-t-2 border-gray-200 p-3 text-gray-800">
               <Link to="/profile" className="rounded-xl px-4 py-2 hover:bg-gray-100">{t('profile.title')} · {me.name}</Link>
               <Link to="/" className="rounded-xl px-4 py-2 hover:bg-gray-100">← {t('admin.backToSite')}</Link>
+              <button onClick={() => logout(navigate)} className="rounded-xl px-4 py-2 text-left font-medium text-red-700 hover:bg-red-50">
+                {t('nav.logout')}
+              </button>
             </div>
           </aside>
           <main className="min-w-0 flex-1 px-4 py-5 md:px-8">
@@ -73,6 +78,7 @@ export function AdminLayout() {
             <div className="mt-10 flex flex-wrap gap-4 border-t-2 border-gray-300 pt-4 md:hidden">
               <Link to="/profile" className="font-medium text-brand-700 underline underline-offset-4">{t('profile.title')}</Link>
               <Link to="/" className="font-medium text-brand-700 underline underline-offset-4">← {t('admin.backToSite')}</Link>
+              <button onClick={() => logout(navigate)} className="font-medium text-red-700 underline underline-offset-4">{t('nav.logout')}</button>
             </div>
           </main>
         </div>

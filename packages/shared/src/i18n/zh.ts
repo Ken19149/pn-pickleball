@@ -45,6 +45,8 @@ export const zh: Partial<Record<keyof typeof th, string>> = {
   "auth.password": "密码",
   "auth.newPassword": "设置密码",
   "auth.passwordRule": "至少 8 个字符",
+  "auth.confirmPassword": "再次输入密码",
+  "auth.passwordMismatch": "两次输入的密码不一致",
   "auth.showPassword": "显示密码",
   "auth.hidePassword": "隐藏密码",
   "auth.forgot": "忘记密码？",

@@ -1,14 +1,36 @@
 @import "tailwindcss";
 
+/*
+ * Brand theme — matches the PN Pickleball Club logo/banner: royal blue, lime, ball yellow.
+ * The design is not final: change colours here and the whole app follows.
+ */
 @theme {
-  --color-brand-50: #e8f5ef;
-  --color-brand-900: #0b3d2e;
-  --color-brand-700: #14664c;
-  --color-brand-500: #1f9670;
-  --color-ball: #d4e157;
-  --font-sans: "Noto Sans Thai", "Noto Sans", "Noto Sans SC", system-ui, sans-serif;
+  --color-brand-950: #061a52;
+  --color-brand-900: #0a2a7d;
+  --color-brand-800: #0f3aa6;
+  --color-brand-700: #1347c4;
+  --color-brand-600: #1d5fe0;
+  --color-brand-500: #2f7bf5;
+  --color-brand-100: #dce8ff;
+  --color-brand-50: #eef4ff;
+  --color-lime: #8bd12a;
+  --color-lime-dark: #4e8a12;
+  --color-lime-light: #e6f8c9;
+  --color-ball: #f2e130;
+  --font-sans: "Noto Sans Thai", "Noto Sans", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Kanit", "Noto Sans Thai", system-ui, sans-serif;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3, button, .font-display {
+  font-family: var(--font-display);
+}
+
+/* Header: deep blue with the lime "swoosh" line from the logo. */
+.brand-header {
+  background: linear-gradient(135deg, var(--color-brand-950) 0%, var(--color-brand-800) 60%, var(--color-brand-600) 100%);
+  border-bottom: 4px solid var(--color-lime);
 }

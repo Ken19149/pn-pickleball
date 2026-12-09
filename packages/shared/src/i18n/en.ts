@@ -45,6 +45,8 @@ export const en: Partial<Record<keyof typeof th, string>> = {
   "auth.password": "Password",
   "auth.newPassword": "Choose a password",
   "auth.passwordRule": "At least 8 characters",
+  "auth.confirmPassword": "Type the password again",
+  "auth.passwordMismatch": "The two passwords do not match",
   "auth.showPassword": "Show password",
   "auth.hidePassword": "Hide password",
   "auth.forgot": "Forgot your password?",

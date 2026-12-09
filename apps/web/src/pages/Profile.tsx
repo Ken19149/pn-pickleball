@@ -6,11 +6,12 @@ import { api, WEB_URL } from '../lib/api.ts'
 import { authClient } from '../lib/auth-client.ts'
 import { errorKey } from '../lib/errors.ts'
 import { useI18n } from '../lib/i18n.tsx'
-import { queryClient, refreshMe, useMe, usePublicConfig } from '../lib/queries.ts'
+import { refreshMe, useMe, usePublicConfig } from '../lib/queries.ts'
+import { logout } from '../components/AccountMenu.tsx'
 import { LoginHistory } from '../components/LoginHistory.tsx'
 import { useStepUp } from '../components/StepUp.tsx'
 import { Alert, Badge, Button, Card, Field, PageTitle } from '../components/ui.tsx'
-import { PasswordField } from './auth.tsx'
+import { NewPasswordFields, PasswordField } from './auth.tsx'
 import { RecoveryCodes } from './TwoFactor.tsx'
 
 function Details({ me }: { me: Me }) {
@@ -61,6 +62,7 @@ function Logins({ me }: { me: Me }) {
   const hasPassword = me.providers.includes('credential')
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   return (
     <Card title={t('profile.logins')}>
@@ -78,18 +80,20 @@ function Logins({ me }: { me: Me }) {
           className="mt-4 flex flex-col gap-4 border-t-2 border-gray-200 pt-4"
           onSubmit={async (e) => {
             e.preventDefault()
+            if (next !== confirm) return setMsg({ kind: 'error', text: t('auth.passwordMismatch') })
             const res = await authClient.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: true })
             if (res.error) setMsg({ kind: 'error', text: t(errorKey(res.error)) })
             else {
               setMsg({ kind: 'success', text: t('profile.passwordChanged') })
               setCurrent('')
               setNext('')
+              setConfirm('')
             }
           }}
         >
           <h3 className="font-bold">{t('profile.changePassword')}</h3>
           <PasswordField label={t('profile.currentPassword')} value={current} onChange={setCurrent} autoComplete="current-password" />
-          <PasswordField label={t('auth.newPassword')} value={next} onChange={setNext} autoComplete="new-password" />
+          <NewPasswordFields value={next} onChange={setNext} confirm={confirm} onConfirm={setConfirm} />
           {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
           <Button type="submit" variant="secondary">{t('profile.changePassword')}</Button>
         </form>
@@ -149,21 +153,14 @@ export function Profile() {
   if (!me) return <Navigate to="/login?next=/profile" replace />
   return (
     <div className="flex flex-col gap-5">
-      <PageTitle sub={me.isStaff ? t(`role.${me.role}`) : undefined}>{t('profile.title')}</PageTitle>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle sub={me.isStaff ? t(`role.${me.role}`) : undefined}>{t('profile.title')}</PageTitle>
+        <Button variant="danger" onClick={() => logout(navigate)}>{t('nav.logout')}</Button>
+      </div>
       <Details me={me} />
       <Logins me={me} />
       <Security me={me} />
       <History />
-      <Button
-        variant="secondary"
-        onClick={async () => {
-          await authClient.signOut()
-          queryClient.clear()
-          navigate('/')
-        }}
-      >
-        {t('nav.logout')}
-      </Button>
       <Card>
         <h3 className="font-bold">{t('profile.delete.title')}</h3>
         <p className="mb-3 mt-1 text-gray-800">{t('profile.delete.body')}</p>

@@ -24,18 +24,23 @@ export function Home() {
   return (
     <div className="flex flex-col gap-6">
       {params.has('verified') && <Alert kind="success">{t('auth.verified')}</Alert>}
-      <section className="rounded-3xl bg-brand-900 px-6 py-8 text-center text-white">
-        <img src="/favicon.svg" alt="" className="mx-auto mb-4 size-20" />
-        <h1 className="text-3xl font-bold">{me ? t('home.hello', { name: me.name }) : t('app.name')}</h1>
-        <p className="mt-2 text-lg text-white/90">{t('home.tagline')}</p>
+      <section className="overflow-hidden rounded-3xl border-4 border-white bg-brand-900 shadow-lg">
+        <picture>
+          <source media="(min-width: 640px)" srcSet="/brand/banner-1600.webp" />
+          <img src="/brand/banner-800.webp" alt={t('app.name')} width={800} height={408} className="block h-auto w-full" />
+        </picture>
       </section>
+      <div className="text-center">
+        <h1 className="text-2xl font-bold text-brand-950 sm:text-3xl">{me ? t('home.hello', { name: me.name }) : t('home.tagline')}</h1>
+        {me && <p className="mt-1 text-gray-800">{t('home.tagline')}</p>}
+      </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Link to="/book" className="flex min-h-16 items-center justify-center rounded-2xl bg-brand-700 px-4 text-center text-lg font-bold text-white">
-          {t('home.book')}
+        <Link to="/book" className="flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-lime px-4 text-center font-display text-xl font-bold text-brand-950 shadow-md">
+          <span aria-hidden>📅</span> {t('home.book')}
         </Link>
-        <Link to="/bookings" className="flex min-h-16 items-center justify-center rounded-2xl border-2 border-brand-700 bg-white px-4 text-center text-lg font-bold text-brand-900">
-          {t('home.myBookings')}
+        <Link to="/bookings" className="flex min-h-16 items-center justify-center gap-2 rounded-2xl border-2 border-brand-700 bg-white px-4 text-center font-display text-xl font-bold text-brand-900 shadow-md">
+          <span aria-hidden>🎾</span> {t('home.myBookings')}
         </Link>
       </div>
 
@@ -43,7 +48,7 @@ export function Home() {
         {api.kind === 'checking' && t('status.api.checking')}
         {api.kind === 'ok' && (
           <span>
-            ● {t('status.api.ok')} <span className="text-gray-500">· {api.health.version}</span>
+            <span className="text-lime-dark">●</span> {t('status.api.ok')} <span className="text-gray-500">· {api.health.version}</span>
           </span>
         )}
         {api.kind === 'down' && <span className="font-semibold text-red-700">{t('status.api.down')}</span>}

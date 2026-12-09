@@ -230,6 +230,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/kanit':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@line/liff':
         specifier: ^2.32.1
         version: 2.32.1
@@ -533,6 +536,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/kanit@5.3.1':
+    resolution: {integrity: sha512-EI7GQXHgQGWoTPctXLpnEyD9qSaueDLCzEyOUzmaHfVmsR1OAy6JVsf8zeXYPJviuAs1O3AKZBNOsKm13xWNUQ==}
 
   '@hono/node-server@1.19.19':
     resolution: {integrity: sha512-Fy9R7PACOzHU9LDpfnuzVyuVYevKQRcEG2mZhmfc+DRdmayEd3RVfa2XOt2IgGcPNgA77Yk63KBszepcMFK5Ng==}
@@ -2363,6 +2369,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@fontsource/kanit@5.3.1': {}
 
   '@hono/node-server@1.19.19(hono@4.13.23)':
     dependencies:

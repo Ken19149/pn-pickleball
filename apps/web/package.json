@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/kanit": "^5.3.1",
     "@line/liff": "^2.32.1",
     "@tanstack/react-query": "^5.108.7",
     "better-auth": "^1.7.30",

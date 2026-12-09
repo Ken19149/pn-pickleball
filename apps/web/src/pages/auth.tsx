@@ -78,8 +78,8 @@ export function Login() {
 
   return (
     <Centered>
-      <div className="overflow-hidden rounded-3xl border-2 border-brand-700 bg-white">
-        <div className="bg-brand-700 px-5 py-4 text-white">
+      <div className="overflow-hidden rounded-3xl border-2 border-brand-700 bg-white shadow-md">
+        <div className="brand-header px-5 py-4 text-white">
           <h1 className="text-2xl font-bold">{t('auth.login.title')}</h1>
           <p className="text-white/90">{t('auth.login.sub')}</p>
         </div>
@@ -123,7 +123,7 @@ export function Login() {
 /** SIGN UP — yellow top bar, "new account" wording, extra fields. */
 export function Signup() {
   const { t, locale } = useI18n()
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' })
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '' })
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -131,6 +131,7 @@ export function Signup() {
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (form.password !== form.confirm) return setError(t('auth.passwordMismatch'))
     setLoading(true)
     setError(null)
     const res = await authClient.signUp.email({
@@ -165,8 +166,8 @@ export function Signup() {
       <Link to="/login" className="mb-3 inline-block font-medium text-brand-700 underline underline-offset-4">
         ← {t('auth.backToLogin')}
       </Link>
-      <div className="overflow-hidden rounded-3xl border-2 border-amber-500 bg-white">
-        <div className="bg-ball px-5 py-4 text-brand-900">
+      <div className="overflow-hidden rounded-3xl border-2 border-lime-dark bg-white shadow-md">
+        <div className="bg-lime px-5 py-4 text-brand-950">
           <p className="text-sm font-bold uppercase tracking-wide">{t('auth.signup.badge')}</p>
           <h1 className="text-2xl font-bold">{t('auth.signup.title')}</h1>
           <p>{t('auth.signup.sub')}</p>
@@ -177,8 +178,7 @@ export function Signup() {
             <Field label={t('profile.name')} value={form.name} onChange={(e) => set('name')(e.target.value)} autoComplete="name" required maxLength={80} />
             <Field label={t('auth.email')} type="email" value={form.email} onChange={(e) => set('email')(e.target.value)} autoComplete="email" required />
             <Field label={t('profile.phone')} type="tel" inputMode="tel" value={form.phone} onChange={(e) => set('phone')(e.target.value)} autoComplete="tel" hint={t('profile.phoneHint')} />
-            <PasswordField label={t('auth.newPassword')} value={form.password} onChange={set('password')} autoComplete="new-password" />
-            <p className="-mt-2 text-sm text-gray-700">{t('auth.passwordRule')}</p>
+            <NewPasswordFields value={form.password} onChange={set('password')} confirm={form.confirm} onConfirm={set('confirm')} />
             {error && <Alert kind="error">{error}</Alert>}
             <Button type="submit" full loading={loading}>{t('auth.signup.submit')}</Button>
           </form>
@@ -226,6 +226,7 @@ export function ResetPassword() {
   const [params] = useSearchParams()
   const token = params.get('token')
   const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -243,6 +244,7 @@ export function ResetPassword() {
           className="flex flex-col gap-4"
           onSubmit={async (e) => {
             e.preventDefault()
+            if (password !== confirm) return setError(t('auth.passwordMismatch'))
             setLoading(true)
             const res = await authClient.resetPassword({ newPassword: password, token })
             setLoading(false)
@@ -250,13 +252,33 @@ export function ResetPassword() {
             else setDone(true)
           }}
         >
-          <PasswordField label={t('auth.newPassword')} value={password} onChange={setPassword} autoComplete="new-password" />
-          <p className="-mt-2 text-sm text-gray-700">{t('auth.passwordRule')}</p>
+          <NewPasswordFields value={password} onChange={setPassword} confirm={confirm} onConfirm={setConfirm} />
           {error && <Alert kind="error">{error}</Alert>}
           <Button type="submit" full loading={loading}>{t('auth.reset.submit')}</Button>
         </form>
       )}
     </Centered>
+  )
+}
+
+/** New password + confirmation; returns the error text when they do not match. */
+export function NewPasswordFields({ value, onChange, confirm, onConfirm }: { value: string; onChange: (v: string) => void; confirm: string; onConfirm: (v: string) => void }) {
+  const { t } = useI18n()
+  const mismatch = confirm.length > 0 && confirm !== value
+  return (
+    <>
+      <PasswordField label={t('auth.newPassword')} value={value} onChange={onChange} autoComplete="new-password" />
+      <p className="-mt-2 text-sm text-gray-700">{t('auth.passwordRule')}</p>
+      <Field
+        label={t('auth.confirmPassword')}
+        type="password"
+        value={confirm}
+        onChange={(e) => onConfirm(e.target.value)}
+        autoComplete="new-password"
+        required
+        error={mismatch ? t('auth.passwordMismatch') : null}
+      />
+    </>
   )
 }
 

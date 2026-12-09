@@ -2,9 +2,10 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAt
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
-type BtnVariant = 'primary' | 'secondary' | 'danger' | 'line' | 'ghost'
+type BtnVariant = 'primary' | 'accent' | 'secondary' | 'danger' | 'line' | 'ghost'
 const btn: Record<BtnVariant, string> = {
-  primary: 'bg-brand-700 text-white hover:bg-brand-900 disabled:bg-gray-400',
+  primary: 'bg-brand-700 text-white hover:bg-brand-800 disabled:bg-gray-400',
+  accent: 'bg-lime text-brand-950 hover:brightness-95 disabled:bg-gray-300',
   secondary: 'bg-white text-brand-900 border-2 border-brand-700 hover:bg-brand-50',
   danger: 'bg-white text-red-700 border-2 border-red-600 hover:bg-red-50',
   line: 'bg-[#06C755] text-white hover:bg-[#05b14c]',
@@ -81,7 +82,7 @@ export function Select({ label, children, ...rest }: SelectHTMLAttributes<HTMLSe
 
 export function Card({ title, children, className }: { title?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx('rounded-2xl border-2 border-gray-300 bg-white p-4 sm:p-5', className)}>
+    <section className={cx('rounded-2xl border-2 border-brand-100 bg-white p-4 shadow-sm sm:p-5', className)}>
       {title && <h2 className="mb-3 text-lg font-bold text-gray-900">{title}</h2>}
       {children}
     </section>

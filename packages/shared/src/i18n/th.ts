@@ -44,6 +44,8 @@ export const th = {
   "auth.password": "รหัสผ่าน",
   "auth.newPassword": "ตั้งรหัสผ่าน",
   "auth.passwordRule": "อย่างน้อย 8 ตัวอักษร",
+  "auth.confirmPassword": "ยืนยันรหัสผ่านอีกครั้ง",
+  "auth.passwordMismatch": "รหัสผ่านทั้งสองช่องไม่ตรงกัน",
   "auth.showPassword": "แสดงรหัสผ่าน",
   "auth.hidePassword": "ซ่อนรหัสผ่าน",
   "auth.forgot": "ลืมรหัสผ่าน?",
