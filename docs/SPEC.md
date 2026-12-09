@@ -156,9 +156,11 @@ Agreed with Panupun on 2026-12-09.
 | How far ahead | **15 days** |
 | Payment hold | 10 min; unpaid selections are released automatically; one unpaid hold per customer |
 | Cancellation | **Not possible once paid. No refunds, whatever the reason.** |
-| Change date/time | Allowed **more than 24 h before** the start; not within 24 h (details: open question below) |
+| Change date/time | Allowed **more than 24 h before** the start; not within 24 h. Any free date, time **and court**. Max **2 changes** per booking (adjustable). New time costs more → customer **pays the difference**; costs less → **no money back** (both provisional, Ken 2026-12-09) |
 | Can't come | The customer may let other people play instead (nothing to do in the system) |
-| Can't come and nobody can replace them | Booking can be converted into a **ticket** to play later (rules: open question below) |
+| Ticket (play later) | A paid booking can be turned into a **ticket worth its hours** (e.g. "2 hours"), usable for any free time later. **No expiry** by default (adjustable). Tickets can be **given to a friend**. Who may convert and until when: still to confirm with Panupun. Does not apply after a no-show |
+| No-show | No refund and no ticket |
+| Booking an hour that has already started | Not online; staff handle it as a walk-in |
 | Walk-ins | Allowed if the court is free; staff record them and take cash. Online bookings always have priority |
 | Equipment rental | 50 THB per booking: handled at the counter, **not** in the system |
 
@@ -432,7 +434,7 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | 4 | Shopee/Lazada, Google Maps, social media links | Dad |
 | 5 | Logo, brand colours, court photos | Dad / Ken |
 | 6 | Contact phone shown in the app; LINE OA ID | Dad |
-| 7 | Ticket rules: who converts, deadline, value (hours or THB), expiry; change-booking price differences | Dad |
+| 7 | Confirm with Panupun: ticket conversion (who, until when; hours vs THB), price difference on changes | Dad |
 | 8 | Resend: verify `pnpickleballclub.com` for sending email | Ken |
 | 9 | Privacy policy + terms pages (needed for LINE email permission and Facebook login) | Ken / Dad |
 | 10 | Cloudflare → Rules → Managed Transforms → "Add visitor location headers" (city in login history) | Ken |
