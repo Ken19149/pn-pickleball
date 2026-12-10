@@ -265,10 +265,21 @@ async function stripeStatus(): Promise<{ ok: boolean; message: string }> {
   if (!key) return { ok: false, message: 'Stripe secret key is not set' }
   const mode = /^(sk|rk)_test_/.test(key) ? 'TEST mode' : 'LIVE mode'
   try {
-    const acct = await stripeFor(key).accounts.retrieveCurrent()
-    const promptpay = acct.capabilities?.promptpay_payments ?? 'not requested'
+    const stripe = stripeFor(key)
+    const acct = await stripe.accounts.retrieveCurrent()
+    // A normal (non-Connect) account has no capabilities list: what counts is the
+    // default payment method configuration (Stripe → Settings → Payment methods).
+    const configs = await stripe.paymentMethodConfigurations.list({ limit: 20 })
+    const pp = (configs.data.find((c) => c.is_default) ?? configs.data[0])?.promptpay
+    const promptpay = pp
+      ? !pp.available ? 'not available' : pp.display_preference.value === 'on' ? 'active' : 'turned off'
+      : (acct.capabilities?.promptpay_payments ?? 'not available')
     const name = acct.settings?.dashboard?.display_name || acct.business_profile?.name || acct.id
-    const problems = [promptpay !== 'active' && `PromptPay is ${promptpay} (Stripe → Settings → Payment methods)`, !webhook && 'webhook signing secret is not set'].filter(Boolean)
+    const problems = [
+      acct.country !== 'TH' && 'PromptPay needs a Stripe account in Thailand',
+      promptpay !== 'active' && `PromptPay is ${promptpay} (Stripe → Settings → Payment methods)`,
+      !webhook && 'webhook signing secret is not set',
+    ].filter(Boolean)
     return { ok: !problems.length, message: `${mode} · ${name} · ${acct.country} · PromptPay: ${promptpay}${problems.length ? ` — ${problems.join('; ')}` : ''}` }
   } catch (err) {
     return { ok: false, message: `${mode} · Stripe rejected the key: ${err instanceof Error ? err.message : err}` }
