@@ -9,7 +9,7 @@ import { useFormat, useI18n } from '../lib/i18n.tsx'
 import { queryClient, useMe, usePublicConfig } from '../lib/queries.ts'
 import { Alert, Badge, Button, Card, PageTitle } from '../components/ui.tsx'
 import { Loading } from './Book.tsx'
-import { CalendarPlus, Check, Download, ReceiptText } from 'lucide-react'
+import { CalendarPlus, Check, Download, ExternalLink, ReceiptText } from 'lucide-react'
 import { BackLink } from '../components/BackLink.tsx'
 
 const TONE: Record<BookingStatus, 'green' | 'amber' | 'gray' | 'red' | 'blue'> = {
@@ -182,7 +182,16 @@ function PromptPayPanel({ code, payment, onTestPay, busy }: { code: string; paym
         <p className="flex items-center gap-2 font-medium text-brand-800" role="status">
           <span className="inline-block size-3 animate-ping rounded-full bg-lime" aria-hidden /> {t('pay.waiting')}
         </p>
-        {payment.provider === 'stripe' && payment.testMode && <Alert kind="info">{t('pay.stripeTest')}</Alert>}
+        {payment.provider === 'stripe' && payment.testMode && (
+          <>
+            <Alert kind="info">{t('pay.stripeTest')}</Alert>
+            {/^https:\/\//.test(payment.qrData) && (
+              <a href={payment.qrData} target="_blank" rel="noopener noreferrer" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-brand-300 px-4 font-semibold text-brand-700">
+                <ExternalLink className="size-5 shrink-0" aria-hidden /> {t('pay.openTestPage')}
+              </a>
+            )}
+          </>
+        )}
         {payment.provider === 'fake' && (
           <>
             <Alert kind="info">{t('pay.fakeTest')}</Alert>
