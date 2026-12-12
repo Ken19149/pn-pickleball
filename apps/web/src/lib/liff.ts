@@ -24,3 +24,11 @@ export async function liffAutoLogin(config: PublicConfig, alreadySignedIn: boole
   const res = await authClient.signIn.social({ provider: 'line', idToken: { token } })
   if (!res.error) await refreshMe()
 }
+
+/** The page a LIFF link points to (?liff.state=/bookings/…), if it is a path on this site. */
+export function liffStatePath(): string | null {
+  const state = new URLSearchParams(location.search).get('liff.state')
+  if (!state) return null
+  const path = state.startsWith('/') ? state : `/${state}`
+  return /^\/(?![/\\])/.test(path) ? path : null
+}

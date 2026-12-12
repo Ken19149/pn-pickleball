@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, Outlet } from 'react-router'
+import { Link, Outlet, useNavigate } from 'react-router'
 import { LOCALES, LOCALE_LABELS, type Locale } from '@pnpb/shared'
 import { api, environment } from '../lib/api.ts'
 import { useI18n } from '../lib/i18n.tsx'
-import { liffAutoLogin } from '../lib/liff.ts'
+import { liffAutoLogin, liffStatePath } from '../lib/liff.ts'
 import { refreshMe, useMe, usePublicConfig } from '../lib/queries.ts'
 import { AccountMenu } from './AccountMenu.tsx'
 import { cx } from './ui.tsx'
@@ -17,19 +17,19 @@ export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
     if (me) api('/api/me', { method: 'PATCH', json: { locale: l } }).then(refreshMe, () => {})
   }
   return (
-    <div className="flex gap-1.5" role="group" aria-label="Language">
+    <div
+      role="group"
+      aria-label="Language"
+      className={cx('inline-flex rounded-full border-2 p-0.5', dark ? 'border-white/35 bg-white/5' : 'border-brand-300 bg-white')}
+    >
       {LOCALES.map((l) => (
         <button
           key={l}
           onClick={() => change(l)}
           aria-pressed={l === locale}
           className={cx(
-            'min-h-10 rounded-full border-2 px-3 text-sm',
-            l === locale
-              ? 'border-lime bg-lime font-bold text-brand-950'
-              : dark
-                ? 'border-white/70 text-white'
-                : 'border-brand-400 text-gray-900',
+            'min-h-10 min-w-12 rounded-full px-3 text-sm',
+            l === locale ? 'bg-lime font-bold text-brand-950' : dark ? 'text-white' : 'text-gray-900',
           )}
         >
           {LOCALE_LABELS[l]}
@@ -55,6 +55,13 @@ function useLiff(): boolean {
   const { data: config } = usePublicConfig()
   const { data: me, isSuccess } = useMe()
   const [busy, setBusy] = useState(false)
+  const navigate = useNavigate()
+  useEffect(() => {
+    // A link from a LINE message (liff.line.me/<id>/bookings/…) arrives as ?liff.state=/bookings/….
+    // liff.init() would follow it, but a signed-in user never runs it, so follow it here.
+    const path = me ? liffStatePath() : null
+    if (path) navigate(path, { replace: true })
+  }, [me, navigate])
   useEffect(() => {
     if (config && isSuccess)
       liffAutoLogin(config, !!me, setBusy)
@@ -91,15 +98,18 @@ export function Layout() {
       {liffBusy && <LiffOverlay />}
       <StagingBanner />
       <header className="brand-header text-white print:hidden">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
-          <Link to="/" className="flex items-center gap-2 font-display text-lg font-bold">
-            <img src="/brand/logo-96.png" alt="" className="size-11" />
-            {t('app.name')}
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Phone: languages left, account right, name centred below. Wider: one row. */}
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-2.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:py-3">
+          <div className="sm:justify-self-start">
             <LanguageSwitcher dark />
+          </div>
+          <div className="ml-auto sm:order-last sm:ml-0 sm:justify-self-end">
             <AccountMenu />
           </div>
+          <Link to="/" className="flex w-full flex-wrap items-center justify-center gap-x-2 text-center font-display text-xl font-bold sm:w-auto">
+            <img src="/brand/pn-132.webp" alt="PN" width={296} height={132} className="h-10 w-auto" />
+            <span>Pickleball Club</span>
+          </Link>
         </div>
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">

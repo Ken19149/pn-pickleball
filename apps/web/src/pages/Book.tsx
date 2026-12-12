@@ -178,7 +178,7 @@ export function Book() {
       )}
 
       {picked.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-white shadow-[0_-8px_24px_rgba(0,0,0,0.12)]">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-white shadow-[0_-8px_24px_rgb(163_191_247/0.45)]">
           <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <span className="font-medium text-gray-900">

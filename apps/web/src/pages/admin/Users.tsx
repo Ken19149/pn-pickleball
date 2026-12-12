@@ -35,7 +35,7 @@ export function Users() {
               key={r || 'all'}
               onClick={() => setRole(r)}
               aria-pressed={role === r}
-              className={cx('min-h-10 rounded-full border-2 px-3', role === r ? 'border-brand-700 bg-brand-700 text-white' : 'border-brand-400 bg-white')}
+              className={cx('min-h-10 rounded-full border-2 px-3', role === r ? 'border-brand-700 bg-brand-700 text-white' : 'border-brand-300 bg-white')}
             >
               {r ? t(`role.${r}`) : t('common.all')}
             </button>

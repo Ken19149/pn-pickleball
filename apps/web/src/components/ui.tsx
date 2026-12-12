@@ -56,7 +56,7 @@ export function Field({
         {...rest}
         className={cx(
           'block w-full min-h-12 rounded-xl border-2 bg-white px-3.5 py-2.5 text-base text-gray-900 outline-none',
-          'border-brand-400 focus:border-brand-700 focus:ring-2 focus:ring-brand-500/30',
+          'border-brand-300 hover:border-brand-400 focus:border-brand-700 focus:ring-2 focus:ring-brand-500/30',
           error && 'border-red-600',
           rest.className,
         )}
@@ -73,7 +73,7 @@ export function Select({ label, hint, children, ...rest }: SelectHTMLAttributes<
       <span className="mb-1 block font-medium text-gray-900">{label}</span>
       <select
         {...rest}
-        className="block w-full min-h-12 rounded-xl border-2 border-brand-400 bg-white px-3 py-2.5 text-base focus:border-brand-700"
+        className="block w-full min-h-12 rounded-xl border-2 border-brand-300 bg-white px-3 py-2.5 text-base hover:border-brand-400 focus:border-brand-700"
       >
         {children}
       </select>

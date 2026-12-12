@@ -111,7 +111,7 @@ export function Login() {
           </form>
         </div>
       </div>
-      <div className="mt-5 rounded-2xl border-2 border-dashed border-brand-400 bg-white p-4 text-center">
+      <div className="mt-5 rounded-2xl border-2 border-dashed border-brand-300 bg-white p-4 text-center">
         <p className="text-gray-800">{t('auth.noAccount')}</p>
         <Link to="/signup" className="mt-2 inline-block text-lg font-bold text-brand-700 underline underline-offset-4">
           {t('auth.signup.link')}
