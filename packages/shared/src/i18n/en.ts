@@ -449,4 +449,8 @@ export const en: Partial<Record<keyof typeof th, string>> = {
   "msg.changed.title": "Booking changed",
   "msg.changed.body": "Your booking has moved to the new time. Show this new booking code at the counter when you arrive.",
   "email.changed.subject": "Booking changed: {code}",
+  "nav.language": "Language",
+  "bookings.inDays": "In {n} days",
+  "bookings.playingNow": "Playing now",
+  "bookings.ref": "Ref. {code}",
 }

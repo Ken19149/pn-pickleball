@@ -449,4 +449,8 @@ export const zh: Partial<Record<keyof typeof th, string>> = {
   "msg.changed.title": "预订已更改",
   "msg.changed.body": "您的预订已改到新时间。到达时请在前台出示新的预订编号。",
   "email.changed.subject": "预订已更改：{code}",
+  "nav.language": "语言",
+  "bookings.inDays": "{n} 天后",
+  "bookings.playingNow": "进行中",
+  "bookings.ref": "编号 {code}",
 }

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { ChevronDown, LogOut } from 'lucide-react'
 import { authClient } from '../lib/auth-client.ts'
 import { Avatar } from './Avatar.tsx'
+import { useDropdown } from '../lib/dropdown.ts'
+import { LanguageSwitcher } from './Language.tsx'
 import { useI18n } from '../lib/i18n.tsx'
 import { queryClient, useMe } from '../lib/queries.ts'
 
@@ -17,22 +18,7 @@ export function AccountMenu() {
   const { t } = useI18n()
   const { data: me } = useMe()
   const navigate = useNavigate()
-  const loc = useLocation()
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => setOpen(false), [loc.pathname])
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [open])
+  const { open, setOpen, ref } = useDropdown()
 
   if (!me) {
     return (
@@ -63,6 +49,11 @@ export function AccountMenu() {
               <div className="truncate font-semibold">{me.name}</div>
               <div className="font-mono text-sm text-gray-600">{me.shortId}</div>
             </div>
+          </div>
+          {/* Phones have no language buttons in the header: they live here. */}
+          <div className="border-b-2 border-line px-4 py-3 sm:hidden">
+            <div className="mb-1.5 text-sm font-medium text-gray-700">{t('nav.language')}</div>
+            <LanguageSwitcher />
           </div>
           <Link role="menuitem" to="/profile" className={item}>{t('profile.title')}</Link>
           <Link role="menuitem" to="/bookings" className={item}>{t('home.myBookings')}</Link>

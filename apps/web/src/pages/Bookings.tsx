@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { localized, type BookingDto, type BookingStatus, type PendingPayment, type TextKey } from '@pnpb/shared'
+import { bkkToday, daysBetween, localized, type BookingDto, type BookingStatus, type PendingPayment, type TextKey } from '@pnpb/shared'
 import { api } from '../lib/api.ts'
 import { useBooking, useBookingInfo, useMyBookings, useMyTickets } from '../lib/booking.ts'
 import { errorKey } from '../lib/errors.ts'
 import { useFormat, useI18n } from '../lib/i18n.tsx'
 import { queryClient, useMe, usePublicConfig } from '../lib/queries.ts'
-import { Alert, Badge, Button, Card, PageTitle } from '../components/ui.tsx'
+import { Alert, Badge, Button, Card, PageTitle, cx } from '../components/ui.tsx'
 import { Loading } from './Book.tsx'
-import { CalendarClock, CalendarPlus, Check, Download, ExternalLink, ReceiptText, Ticket } from 'lucide-react'
+import { CalendarClock, CalendarPlus, Check, ChevronRight, Download, ExternalLink, ReceiptText, Ticket } from 'lucide-react'
 import { BackLink } from '../components/BackLink.tsx'
 
 const TONE: Record<BookingStatus, 'green' | 'amber' | 'gray' | 'red' | 'blue'> = {
@@ -45,6 +45,105 @@ function Items({ b }: { b: BookingDto }) {
   )
 }
 
+/** Items grouped for reading: date → time range → courts ("10:00–11:00 · Court 2, Court 3"). */
+function groupItems(b: BookingDto, locale: Parameters<typeof localized>[1]) {
+  const dates = new Map<string, Map<string, { start: number; end: number; courts: string[] }>>()
+  for (const i of b.items) {
+    const day = dates.get(i.date) ?? new Map()
+    const key = `${i.startMinute}-${i.endMinute}`
+    const slot = day.get(key) ?? { start: i.startMinute, end: i.endMinute, courts: [] }
+    slot.courts.push(localized(i.courtName, locale))
+    day.set(key, slot)
+    dates.set(i.date, day)
+  }
+  return [...dates.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, slots]) => ({ date, slots: [...slots.values()].sort((a, b) => a.start - b.start) }))
+}
+
+/** Calendar-page tile: WED / 16 / DEC. */
+function DateTile({ date, muted }: { date: string; muted: boolean }) {
+  const f = useFormat()
+  return (
+    <div
+      className={cx(
+        'flex w-16 shrink-0 flex-col items-center justify-center self-start rounded-xl py-1.5 leading-tight',
+        muted ? 'bg-gray-100 text-gray-700' : 'bg-brand-800 text-white',
+      )}
+      aria-hidden
+    >
+      <span className="text-xs font-semibold uppercase">{f.date(date, { weekday: 'short' })}</span>
+      <span className="font-display text-2xl font-bold">{f.date(date, { day: 'numeric' })}</span>
+      <span className="text-xs font-semibold uppercase">{f.date(date, { month: 'short' })}</span>
+    </div>
+  )
+}
+
+/** One booking in My bookings: when and where first, then status, reference and price. */
+function BookingCard({ b, upcoming }: { b: BookingDto; upcoming: boolean }) {
+  const { t, locale } = useI18n()
+  const f = useFormat()
+  const today = bkkToday()
+  const nowMin = (() => {
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date())
+    return Number(p.find((x) => x.type === 'hour')!.value) * 60 + Number(p.find((x) => x.type === 'minute')!.value)
+  })()
+  const when = (date: string, slots: { start: number; end: number }[]) => {
+    const n = daysBetween(today, date)
+    if (n === 0 && slots.some((s) => s.start <= nowMin && nowMin < s.end)) return t('bookings.playingNow')
+    return n === 0 ? t('book.today') : n === 1 ? t('book.tomorrow') : n > 1 ? t('bookings.inDays', { n }) : null
+  }
+  const groups = groupItems(b, locale)
+  return (
+    <Link
+      to={`/bookings/${b.id}`}
+      className={cx('block rounded-2xl border-2 bg-white p-4 shadow-sm hover:border-brand-400', b.status === 'held' ? 'border-amber-300' : 'border-line')}
+    >
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        {upcoming ? (
+          <span className="font-bold text-lime-dark">{groups[0] ? when(groups[0].date, groups[0].slots) : null}</span>
+        ) : (
+          <span className="text-sm text-gray-600">{t('bookings.ref', { code: b.code })}</span>
+        )}
+        <StatusBadge status={b.status} />
+      </div>
+      <div className="flex flex-col gap-3">
+        {groups.map(({ date, slots }, gi) => {
+          const label = upcoming && gi > 0 ? when(date, slots) : null
+          return (
+            <div key={date} className="flex gap-3">
+              <DateTile date={date} muted={!upcoming} />
+              <div className="min-w-0 flex-1">
+                {label && <div className="font-bold text-lime-dark">{label}</div>}
+                <div className="sr-only">{f.date(date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+                <ul className="flex flex-col gap-2">
+                  {slots.map((s) => (
+                    <li key={s.start}>
+                      <div className={cx('font-display text-xl font-bold', upcoming ? 'text-brand-950' : 'text-gray-800')}>{f.range(s.start, s.end)}</div>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {s.courts.map((c) => (
+                          <span key={c} className="rounded-full bg-brand-100 px-2.5 py-0.5 text-sm font-semibold text-brand-900">{c}</span>
+                        ))}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 border-t-2 border-line pt-2.5">
+        <span className="text-sm text-gray-600">{upcoming && t('bookings.ref', { code: b.code })}</span>
+        <span className="ml-auto flex items-center gap-1.5">
+          <span className="font-display text-lg font-bold text-brand-950">{f.baht(b.totalAmount)}</span>
+          <ChevronRight className="size-5 text-brand-700" aria-hidden />
+        </span>
+      </div>
+    </Link>
+  )
+}
+
 export function RequireLogin({ children }: { children: React.ReactNode }) {
   const { data: me, isLoading } = useMe()
   const loc = useLocation()
@@ -63,7 +162,6 @@ export function MyBookings() {
 
 function MyBookingsInner() {
   const { t } = useI18n()
-  const f = useFormat()
   const { data, isLoading, error } = useMyBookings()
   const { data: tickets } = useMyTickets()
   const activeTickets = (tickets ?? []).filter((x) => x.status === 'active')
@@ -76,20 +174,10 @@ function MyBookingsInner() {
   }
   const upcoming = (data ?? []).filter((b) => (b.status === 'confirmed' || b.status === 'held') && lastEnd(b) > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
   const past = (data ?? []).filter((b) => !upcoming.includes(b))
-  const row = (b: BookingDto) => (
-    <Link key={b.id} to={`/bookings/${b.id}`} className="block rounded-2xl border-2 border-line bg-white p-4 shadow-sm hover:border-brand-400">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-lg font-bold">{b.code}</span>
-        <StatusBadge status={b.status} />
-      </div>
-      <Items b={b} />
-      <div className="mt-2 text-right font-display text-lg font-bold text-brand-950">{f.baht(b.totalAmount)}</div>
-    </Link>
-  )
   return (
     <div className="flex flex-col gap-5">
       <PageTitle>{t('bookings.title')}</PageTitle>
-      <Link to="/book" className="flex min-h-14 items-center justify-center rounded-2xl bg-lime px-4 font-display text-lg font-bold text-brand-950 shadow-md">
+      <Link to="/book" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-lime px-4 font-display text-lg font-bold text-brand-950 shadow-md">
         <CalendarPlus className="size-6 shrink-0" aria-hidden /> {t('bookings.bookNow')}
       </Link>
       {activeTickets.length > 0 && (
@@ -101,12 +189,12 @@ function MyBookingsInner() {
       )}
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-bold text-brand-950">{t('bookings.upcoming')}</h2>
-        {upcoming.length ? upcoming.map(row) : <p className="text-gray-700">{t('bookings.empty')}</p>}
+        {upcoming.length ? upcoming.map((b) => <BookingCard key={b.id} b={b} upcoming />) : <p className="text-gray-700">{t('bookings.empty')}</p>}
       </section>
       {past.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold text-brand-950">{t('bookings.past')}</h2>
-          {past.map(row)}
+          {past.map((b) => <BookingCard key={b.id} b={b} upcoming={false} />)}
         </section>
       )}
     </div>

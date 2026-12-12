@@ -1,43 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router'
-import { LOCALES, LOCALE_LABELS, type Locale } from '@pnpb/shared'
-import { api, environment } from '../lib/api.ts'
+import { LOCALES, type Locale } from '@pnpb/shared'
+import { environment } from '../lib/api.ts'
 import { useI18n } from '../lib/i18n.tsx'
 import { liffAutoLogin, liffStatePath } from '../lib/liff.ts'
 import { refreshMe, useMe, usePublicConfig } from '../lib/queries.ts'
 import { AccountMenu } from './AccountMenu.tsx'
 import { cx } from './ui.tsx'
 import { ArrowRight } from 'lucide-react'
-
-export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
-  const { locale, setLocale } = useI18n()
-  const { data: me } = useMe()
-  const change = (l: Locale) => {
-    setLocale(l)
-    if (me) api('/api/me', { method: 'PATCH', json: { locale: l } }).then(refreshMe, () => {})
-  }
-  return (
-    <div
-      role="group"
-      aria-label="Language"
-      className={cx('inline-flex rounded-full border-2 p-0.5', dark ? 'border-white/35 bg-white/5' : 'border-brand-300 bg-white')}
-    >
-      {LOCALES.map((l) => (
-        <button
-          key={l}
-          onClick={() => change(l)}
-          aria-pressed={l === locale}
-          className={cx(
-            'min-h-10 min-w-10 rounded-full px-2 text-sm',
-            l === locale ? 'bg-lime font-bold text-brand-950' : dark ? 'text-white' : 'text-gray-900',
-          )}
-        >
-          {LOCALE_LABELS[l]}
-        </button>
-      ))}
-    </div>
-  )
-}
+import { LanguageMenu, LanguageSwitcher } from './Language.tsx'
 
 function useLocaleFromProfile() {
   const { data: me } = useMe()
@@ -98,18 +69,29 @@ export function Layout() {
       {liffBusy && <LiffOverlay />}
       <StagingBanner />
       <header className="brand-header text-white print:hidden">
-        {/* Phone: languages left, account right, name centred below. Wider: one row. */}
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-1.5 gap-y-2 px-3 pb-3 pt-2.5 min-[26rem]:px-4 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:py-3">
-          <div className="sm:justify-self-start">
+        {/* Phone: one slim row, brand left, language + account right (language moves into the account menu once logged in). */}
+        <div className="@container flex items-center gap-2 px-3 py-2 sm:hidden">
+          <Link to="/" aria-label="PN Pickleball Club" className="mr-auto flex min-w-0 items-center gap-2">
+            <img src="/brand/pn-132.webp" alt="" width={296} height={132} className="h-9 w-auto shrink-0" />
+            <span className={cx('hidden font-display text-[0.95rem] font-bold leading-[1.05]', me ? '@min-[15.5rem]:block' : '@min-[20rem]:block')}>
+              Pickleball<br />Club
+            </span>
+          </Link>
+          {!me && <LanguageMenu />}
+          <AccountMenu />
+        </div>
+        {/* Wider: languages left, name centred, account right. */}
+        <div className="mx-auto hidden max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-3 sm:grid">
+          <div className="justify-self-start">
             <LanguageSwitcher dark />
           </div>
-          <div className="ml-auto sm:order-last sm:ml-0 sm:justify-self-end">
-            <AccountMenu />
-          </div>
-          <Link to="/" className="flex w-full flex-wrap items-center justify-center gap-x-2 text-center font-display text-xl font-bold sm:w-auto">
+          <Link to="/" className="flex items-center justify-center gap-x-2 text-center font-display text-xl font-bold">
             <img src="/brand/pn-132.webp" alt="PN" width={296} height={132} className="h-10 w-auto" />
             <span>Pickleball Club</span>
           </Link>
+          <div className="justify-self-end">
+            <AccountMenu />
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">

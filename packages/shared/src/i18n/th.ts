@@ -448,4 +448,8 @@ export const th = {
   "msg.changed.title": "เปลี่ยนเวลาเรียบร้อย",
   "msg.changed.body": "การจองของคุณย้ายไปเวลาใหม่แล้ว แสดงรหัสการจองใหม่นี้ที่เคาน์เตอร์เมื่อมาถึง",
   "email.changed.subject": "เปลี่ยนเวลาการจองแล้ว {code}",
+  "nav.language": "ภาษา",
+  "bookings.inDays": "อีก {n} วัน",
+  "bookings.playingNow": "กำลังเล่นอยู่",
+  "bookings.ref": "เลขที่ {code}",
 } as const
