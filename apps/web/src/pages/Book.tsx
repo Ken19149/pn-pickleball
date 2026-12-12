@@ -166,14 +166,17 @@ export function Book() {
         ) : !day.open || !day.slots.length ? (
           <Alert kind="warning">{t('book.closedDay')}</Alert>
         ) : (
-          <div className="-mx-4 overflow-x-auto px-4">
-            <table className="w-full border-separate border-spacing-1.5">
+          <div className="-mx-4 overflow-x-auto overscroll-x-contain">
+            {/* Cells are padded instead of border-spaced so the frozen time column has no gaps for the scrolled courts to show through. */}
+            <table className="w-full border-separate border-spacing-0">
               <thead>
                 <tr>
-                  <th scope="col" className="sticky left-0 z-10 w-16 bg-brand-50 text-left text-sm font-semibold text-gray-700">{t('book.time')}</th>
-                  {day.courts.map((c) => (
-                    <th key={c.id} scope="col" className="min-w-24 rounded-xl bg-brand-900 px-2 py-2 font-display font-semibold text-white">
-                      {localized(c.name, locale)}
+                  <th scope="col" className={cx(timeCol, 'pb-1 align-bottom text-sm font-semibold text-gray-700')}>{t('book.time')}</th>
+                  {day.courts.map((c, i) => (
+                    <th key={c.id} scope="col" className={cx('p-[3px] pb-1', i === day.courts.length - 1 && 'pr-4')}>
+                      <div className="flex min-h-full items-center justify-center rounded-xl bg-brand-900 px-1 py-2 text-center font-display text-sm font-semibold leading-tight text-white sm:text-base">
+                        {localized(c.name, locale)}
+                      </div>
                     </th>
                   ))}
                 </tr>
@@ -181,11 +184,11 @@ export function Book() {
               <tbody>
                 {day.slots.map((row) => (
                   <tr key={row.minute}>
-                    <th scope="row" className="sticky left-0 z-10 bg-brand-50 pr-1 text-left align-middle font-display font-semibold text-brand-950">
+                    <th scope="row" className={cx(timeCol, 'font-display font-semibold text-brand-950')}>
                       {f.time(row.minute)}
                     </th>
-                    {row.cells.map((cell) => (
-                      <td key={cell.courtId} className="p-0">
+                    {row.cells.map((cell, i) => (
+                      <td key={cell.courtId} className={cx('min-w-[4.25rem] p-[3px]', i === row.cells.length - 1 && 'pr-4')}>
                         <SlotButton
                           cell={cell}
                           selected={pickedKeys.has(pickKey({ courtId: cell.courtId, date, minute: row.minute }))}
@@ -238,6 +241,9 @@ export function Book() {
     </div>
   )
 }
+
+/** Frozen first column: opaque, padded to line up with the page, with a soft edge so courts slide under it. */
+const timeCol = 'sticky left-0 z-10 bg-brand-50 py-[3px] pl-4 pr-2 text-left align-middle whitespace-nowrap shadow-[6px_0_6px_-6px_rgb(163_191_247/0.9)]'
 
 function SlotButton({ cell, selected, label, onClick }: { cell: Cell; selected: boolean; label: string; onClick: () => void }) {
   const { t } = useI18n()

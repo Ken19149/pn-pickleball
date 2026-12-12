@@ -36,7 +36,7 @@ export function AccountMenu() {
 
   if (!me) {
     return (
-      <Link to="/login" className="flex min-h-10 items-center rounded-full bg-lime px-4 font-display font-semibold text-brand-950">
+      <Link to="/login" className="flex min-h-10 items-center whitespace-nowrap rounded-full bg-lime px-3.5 font-display font-semibold text-brand-950">
         {t('nav.login')}
       </Link>
     )
@@ -48,14 +48,15 @@ export function AccountMenu() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex min-h-10 items-center gap-2 rounded-full border-2 border-white/40 py-0.5 pl-0.5 pr-2.5 text-white"
+        aria-label={me.name}
+        className="flex min-h-10 items-center gap-1 rounded-full border-2 border-white/40 py-0.5 pl-0.5 pr-1.5 text-white min-[26rem]:gap-1.5 min-[26rem]:pr-2"
       >
         <Avatar name={me.name} image={me.image} className="size-8 text-sm" />
-        <span className="max-w-32 truncate">{me.name.split(' ')[0]}</span>
+        <span className="hidden max-w-32 truncate min-[26rem]:inline">{me.name.split(' ')[0]}</span>
         <ChevronDown className="size-4" aria-hidden />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-2xl border-2 border-line bg-white text-gray-900 shadow-xl">
+        <div role="menu" className="absolute right-0 z-40 mt-2 w-60 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border-2 border-line bg-white text-gray-900 shadow-xl">
           <div className="flex items-center gap-3 border-b-2 border-line px-4 py-3">
             <Avatar name={me.name} image={me.image} className="size-11 text-lg" />
             <div className="min-w-0">

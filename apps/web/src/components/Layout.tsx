@@ -28,7 +28,7 @@ export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
           onClick={() => change(l)}
           aria-pressed={l === locale}
           className={cx(
-            'min-h-10 min-w-12 rounded-full px-3 text-sm',
+            'min-h-10 min-w-10 rounded-full px-2 text-sm',
             l === locale ? 'bg-lime font-bold text-brand-950' : dark ? 'text-white' : 'text-gray-900',
           )}
         >
@@ -99,7 +99,7 @@ export function Layout() {
       <StagingBanner />
       <header className="brand-header text-white print:hidden">
         {/* Phone: languages left, account right, name centred below. Wider: one row. */}
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-2.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:py-3">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-1.5 gap-y-2 px-3 pb-3 pt-2.5 min-[26rem]:px-4 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:py-3">
           <div className="sm:justify-self-start">
             <LanguageSwitcher dark />
           </div>
