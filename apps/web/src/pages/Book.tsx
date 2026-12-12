@@ -7,7 +7,7 @@ import { errorKey } from '../lib/errors.ts'
 import { useFormat, useI18n } from '../lib/i18n.tsx'
 import { queryClient, useMe } from '../lib/queries.ts'
 import { Alert, Button, PageTitle, Spinner, cx } from '../components/ui.tsx'
-import { ArrowRight, CalendarClock, Check, RefreshCw, Tag, Ticket } from 'lucide-react'
+import { ArrowRight, CalendarClock, Check, RefreshCw, Tag, Ticket, X } from 'lucide-react'
 import { BackLink } from '../components/BackLink.tsx'
 
 /** Booking page: date strip → court × hour grid → sticky summary bar. */
@@ -168,17 +168,24 @@ export function Book() {
         ) : (
           <div className="-mx-4 overflow-x-auto overscroll-x-contain">
             {/* Cells are padded instead of border-spaced so the frozen time column has no gaps for the scrolled courts to show through. */}
-            <table className="w-full border-separate border-spacing-0">
+            {/* Fixed layout: every court column gets the same width; the table only scrolls once they would drop below ~4rem (very large text). */}
+            <table className="w-full table-fixed border-separate border-spacing-0" style={{ minWidth: `${5 + day.courts.length * 4}rem` }}>
+              <colgroup>
+                <col className="w-[4.25rem]" />
+                {day.courts.map((c) => <col key={c.id} />)}
+                <col className="w-3" />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col" className={cx(timeCol, 'pb-1 align-bottom text-sm font-semibold text-gray-700')}>{t('book.time')}</th>
-                  {day.courts.map((c, i) => (
-                    <th key={c.id} scope="col" className={cx('p-[3px] pb-1', i === day.courts.length - 1 && 'pr-4')}>
+                  {day.courts.map((c) => (
+                    <th key={c.id} scope="col" className="p-[3px] pb-1">
                       <div className="flex min-h-full items-center justify-center rounded-xl bg-brand-900 px-1 py-2 text-center font-display text-sm font-semibold leading-tight text-white sm:text-base">
                         {localized(c.name, locale)}
                       </div>
                     </th>
                   ))}
+                  <td aria-hidden />
                 </tr>
               </thead>
               <tbody>
@@ -187,8 +194,8 @@ export function Book() {
                     <th scope="row" className={cx(timeCol, 'font-display font-semibold text-brand-950')}>
                       {f.time(row.minute)}
                     </th>
-                    {row.cells.map((cell, i) => (
-                      <td key={cell.courtId} className={cx('min-w-[4.25rem] p-[3px]', i === row.cells.length - 1 && 'pr-4')}>
+                    {row.cells.map((cell) => (
+                      <td key={cell.courtId} className="p-[3px]">
                         <SlotButton
                           cell={cell}
                           selected={pickedKeys.has(pickKey({ courtId: cell.courtId, date, minute: row.minute }))}
@@ -197,6 +204,7 @@ export function Book() {
                         />
                       </td>
                     ))}
+                    <td aria-hidden />
                   </tr>
                 ))}
               </tbody>
@@ -215,13 +223,13 @@ export function Book() {
 
       {picked.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-white shadow-[0_-8px_24px_rgb(163_191_247/0.45)]">
-          <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-              <span className="font-medium text-gray-900">
+          <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-2.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="text-sm font-medium text-gray-900 sm:text-base">
                 {t('book.selected', { n: picked.length })}
                 {picked.some((p) => p.date !== date) && <span className="block text-sm text-gray-700">{t('book.otherDays')}</span>}
               </span>
-              <span className="font-display text-2xl font-bold text-brand-950">{t('book.total', { amount: f.baht(total) })}</span>
+              <span className="whitespace-nowrap font-display text-lg font-bold text-brand-950 sm:text-2xl">{t('book.total', { amount: f.baht(total) })}</span>
             </div>
             {changing && (
               <p className="text-right text-gray-900">
@@ -230,8 +238,10 @@ export function Book() {
               </p>
             )}
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => setPicked([])} className="shrink-0">{t('book.clear')}</Button>
-              <Button variant="accent" full loading={submitting} onClick={() => void submit()} className="font-display text-lg">
+              <Button variant="secondary" onClick={() => setPicked([])} aria-label={t('book.clear')} title={t('book.clear')} className="shrink-0 px-3! sm:px-5!">
+                <X className="size-5" aria-hidden /><span className="hidden sm:inline">{t('book.clear')}</span>
+              </Button>
+              <Button variant="accent" full loading={submitting} onClick={() => void submit()} className="px-3! font-display leading-tight sm:text-lg">
                 {!me ? t('book.loginToBook') : changing ? t('change.continue') : t('book.continue')} <ArrowRight className="size-5 shrink-0" aria-hidden />
               </Button>
             </div>
@@ -243,7 +253,7 @@ export function Book() {
 }
 
 /** Frozen first column: opaque, padded to line up with the page, with a soft edge so courts slide under it. */
-const timeCol = 'sticky left-0 z-10 bg-brand-50 py-[3px] pl-4 pr-2 text-left align-middle whitespace-nowrap shadow-[6px_0_6px_-6px_rgb(163_191_247/0.9)]'
+const timeCol = 'sticky left-0 z-10 bg-brand-50 py-[3px] pl-4 pr-1 text-left align-middle whitespace-nowrap shadow-[6px_0_6px_-6px_rgb(163_191_247/0.9)]'
 
 function SlotButton({ cell, selected, label, onClick }: { cell: Cell; selected: boolean; label: string; onClick: () => void }) {
   const { t } = useI18n()
@@ -262,7 +272,8 @@ function SlotButton({ cell, selected, label, onClick }: { cell: Cell; selected: 
         )}
       >
         {cell.mine && !selected && <span className="text-xs font-semibold text-brand-700">{t('change.current')}</span>}
-        <span className="flex items-center gap-1 font-display text-lg font-bold">{selected && <Check className="size-4" strokeWidth={3} aria-hidden />}{cell.price.toLocaleString(f.tag)}</span>
+        {selected && <Check className="size-4" strokeWidth={3.5} aria-hidden />}
+        <span className="font-display text-lg font-bold">{cell.price.toLocaleString(f.tag)}</span>
         {promo && <span className={cx('text-xs line-through', selected ? 'text-brand-950/70' : 'text-gray-600')}>{cell.basePrice!.toLocaleString(f.tag)}</span>}
       </button>
     )
