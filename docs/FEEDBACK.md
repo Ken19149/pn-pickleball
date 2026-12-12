@@ -44,3 +44,5 @@ bottom of the current round; mark items `(done)` when shipped.
 | 3 | Selection bar too tall once a slot is picked | ✅ count + total on one line, Clear is a ✕ on phones, "Next" stays on one line |
 | 4 | Language + account row on top of the club name looks odd | ✅ phones: one slim row, PN logo + name left, account right; languages move into the account menu (logged out: globe button). Wide screens unchanged. Name hides when text is so large it would collide |
 | 5 | My bookings hard to read | ✅ cards lead with a date tile, time and court chips; "Tomorrow / In 6 days / Playing now"; status top right; ref + price at the bottom; past bookings greyed |
+| 6 | Two bookings at the same time on different courts: combine them? | ✅ kept as separate bookings (each has its own payment, receipt, change/ticket rights) but My bookings shows one card per day with each booking as a row |
+| 7 | Receipt broken with large text | ✅ phones: title on top, label/value rows that wrap under the label, items as two-line rows; wide screens unchanged |

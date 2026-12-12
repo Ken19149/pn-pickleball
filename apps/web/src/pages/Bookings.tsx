@@ -79,62 +79,71 @@ function DateTile({ date, muted }: { date: string; muted: boolean }) {
   )
 }
 
-/** One booking in My bookings: when and where first, then status, reference and price. */
-function BookingCard({ b, upcoming }: { b: BookingDto; upcoming: boolean }) {
+/** Bangkok time of day in minutes, for "Playing now". */
+function bkkMinuteNow() {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date())
+  return Number(p.find((x) => x.type === 'hour')!.value) * 60 + Number(p.find((x) => x.type === 'minute')!.value)
+}
+
+/**
+ * One day in My bookings: a date tile, then every booking that starts that day as its own row.
+ * Bookings stay separate (each has its own payment, receipt, change and ticket rules); only the display is combined.
+ */
+function DayCard({ date, bookings, upcoming }: { date: string; bookings: BookingDto[]; upcoming: boolean }) {
+  const { t } = useI18n()
+  const f = useFormat()
+  let label: string | null = null
+  if (upcoming) {
+    const n = daysBetween(bkkToday(), date)
+    const now = bkkMinuteNow()
+    const playing = n === 0 && bookings.some((b) => b.items.some((i) => i.date === date && i.startMinute <= now && now < i.endMinute))
+    label = playing ? t('bookings.playingNow') : n === 0 ? t('book.today') : n === 1 ? t('book.tomorrow') : n > 1 ? t('bookings.inDays', { n }) : null
+  }
+  return (
+    <section className="rounded-2xl border-2 border-line bg-white p-4 shadow-sm" aria-label={f.date(date, { weekday: 'long', day: 'numeric', month: 'long' })}>
+      {label && <div className="mb-2.5 font-bold text-lime-dark">{label}</div>}
+      <div className="flex gap-3">
+        <DateTile date={date} muted={!upcoming} />
+        <ul className="min-w-0 flex-1 divide-y-2 divide-line">
+          {bookings.map((b) => (
+            <li key={b.id} className="py-2.5 first:pt-0 last:pb-0">
+              <BookingRow b={b} date={date} upcoming={upcoming} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/** Times, courts, status, reference and price of one booking; the whole row opens the booking. */
+function BookingRow({ b, date, upcoming }: { b: BookingDto; date: string; upcoming: boolean }) {
   const { t, locale } = useI18n()
   const f = useFormat()
-  const today = bkkToday()
-  const nowMin = (() => {
-    const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date())
-    return Number(p.find((x) => x.type === 'hour')!.value) * 60 + Number(p.find((x) => x.type === 'minute')!.value)
-  })()
-  const when = (date: string, slots: { start: number; end: number }[]) => {
-    const n = daysBetween(today, date)
-    if (n === 0 && slots.some((s) => s.start <= nowMin && nowMin < s.end)) return t('bookings.playingNow')
-    return n === 0 ? t('book.today') : n === 1 ? t('book.tomorrow') : n > 1 ? t('bookings.inDays', { n }) : null
-  }
-  const groups = groupItems(b, locale)
   return (
-    <Link
-      to={`/bookings/${b.id}`}
-      className={cx('block rounded-2xl border-2 bg-white p-4 shadow-sm hover:border-brand-400', b.status === 'held' ? 'border-amber-300' : 'border-line')}
-    >
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        {upcoming ? (
-          <span className="font-bold text-lime-dark">{groups[0] ? when(groups[0].date, groups[0].slots) : null}</span>
-        ) : (
-          <span className="text-sm text-gray-600">{t('bookings.ref', { code: b.code })}</span>
-        )}
+    <Link to={`/bookings/${b.id}`} className={cx('-mx-2 block rounded-xl px-2 py-1 hover:bg-brand-50', b.status === 'held' && 'bg-amber-50 ring-2 ring-amber-300')}>
+      <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+        <div className="min-w-0">
+          {groupItems(b, locale).map((g) => (
+            <div key={g.date}>
+              {g.date !== date && <div className="text-sm font-semibold text-gray-700">{f.date(g.date)}</div>}
+              {g.slots.map((s) => (
+                <div key={s.start} className="mb-1">
+                  <div className={cx('font-display text-xl font-bold', upcoming ? 'text-brand-950' : 'text-gray-800')}>{f.range(s.start, s.end)}</div>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {s.courts.map((c) => (
+                      <span key={c} className="rounded-full bg-brand-100 px-2.5 py-0.5 text-sm font-semibold text-brand-900">{c}</span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
         <StatusBadge status={b.status} />
       </div>
-      <div className="flex flex-col gap-3">
-        {groups.map(({ date, slots }, gi) => {
-          const label = upcoming && gi > 0 ? when(date, slots) : null
-          return (
-            <div key={date} className="flex gap-3">
-              <DateTile date={date} muted={!upcoming} />
-              <div className="min-w-0 flex-1">
-                {label && <div className="font-bold text-lime-dark">{label}</div>}
-                <div className="sr-only">{f.date(date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-                <ul className="flex flex-col gap-2">
-                  {slots.map((s) => (
-                    <li key={s.start}>
-                      <div className={cx('font-display text-xl font-bold', upcoming ? 'text-brand-950' : 'text-gray-800')}>{f.range(s.start, s.end)}</div>
-                      <div className="mt-1 flex flex-wrap gap-1.5">
-                        {s.courts.map((c) => (
-                          <span key={c} className="rounded-full bg-brand-100 px-2.5 py-0.5 text-sm font-semibold text-brand-900">{c}</span>
-                        ))}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 border-t-2 border-line pt-2.5">
-        <span className="text-sm text-gray-600">{upcoming && t('bookings.ref', { code: b.code })}</span>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3">
+        <span className="text-sm text-gray-600">{t('bookings.ref', { code: b.code })}</span>
         <span className="ml-auto flex items-center gap-1.5">
           <span className="font-display text-lg font-bold text-brand-950">{f.baht(b.totalAmount)}</span>
           <ChevronRight className="size-5 text-brand-700" aria-hidden />
@@ -142,6 +151,16 @@ function BookingCard({ b, upcoming }: { b: BookingDto; upcoming: boolean }) {
       </div>
     </Link>
   )
+}
+
+/** Bookings grouped by the day they start, keeping the list order. */
+function byDay(list: BookingDto[]) {
+  const days = new Map<string, BookingDto[]>()
+  for (const b of list) {
+    const first = [...b.items].sort((x, y) => x.date.localeCompare(y.date))[0]?.date ?? b.startsAt.slice(0, 10)
+    days.set(first, [...(days.get(first) ?? []), b])
+  }
+  return [...days.entries()]
 }
 
 export function RequireLogin({ children }: { children: React.ReactNode }) {
@@ -173,7 +192,7 @@ function MyBookingsInner() {
     return l ? new Date(`${l.date}T00:00:00+07:00`).getTime() + l.endMinute * 60_000 : 0
   }
   const upcoming = (data ?? []).filter((b) => (b.status === 'confirmed' || b.status === 'held') && lastEnd(b) > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-  const past = (data ?? []).filter((b) => !upcoming.includes(b))
+  const past = (data ?? []).filter((b) => !upcoming.includes(b)).sort((a, b) => b.startsAt.localeCompare(a.startsAt))
   return (
     <div className="flex flex-col gap-5">
       <PageTitle>{t('bookings.title')}</PageTitle>
@@ -189,12 +208,12 @@ function MyBookingsInner() {
       )}
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-bold text-brand-950">{t('bookings.upcoming')}</h2>
-        {upcoming.length ? upcoming.map((b) => <BookingCard key={b.id} b={b} upcoming />) : <p className="text-gray-700">{t('bookings.empty')}</p>}
+        {upcoming.length ? byDay(upcoming).map(([date, list]) => <DayCard key={date} date={date} bookings={list} upcoming />) : <p className="text-gray-700">{t('bookings.empty')}</p>}
       </section>
       {past.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold text-brand-950">{t('bookings.past')}</h2>
-          {past.map((b) => <BookingCard key={b.id} b={b} upcoming={false} />)}
+          {byDay(past).map(([date, list]) => <DayCard key={date} date={date} bookings={list} upcoming={false} />)}
         </section>
       )}
     </div>

@@ -37,69 +37,69 @@ function ReceiptInner() {
         <BackLink to={`/bookings/${b.id}`}>{b.code}</BackLink>
       </div>
 
-      <article className="rounded-2xl border-2 border-line bg-white p-5 text-gray-900 shadow-sm print:border-0 print:p-0 print:shadow-none" aria-label={t('receipt.title')}>
-        <header className="mb-5 flex items-center justify-between gap-3 border-b-4 border-lime pb-4">
-          <div className="flex items-center gap-3">
-            <img src="/brand/logo-192.webp" alt="" className="size-14" />
-            <div>
-              <p className="font-display text-xl font-bold text-brand-950">PN Pickleball Club</p>
-              <p className="text-sm text-gray-700">pnpickleballclub.com</p>
+      <article className="rounded-2xl border-2 border-line bg-white p-4 text-gray-900 sm:p-5 shadow-sm print:border-0 print:p-0 print:shadow-none" aria-label={t('receipt.title')}>
+        {/* Phones: title on top, then the club; wider: club left, title right. */}
+        <header className="mb-5 flex flex-col-reverse gap-3 border-b-4 border-lime pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            <img src="/brand/logo-192.webp" alt="" className="size-10 shrink-0 sm:size-14" />
+            <div className="min-w-0">
+              <p className="font-display font-bold leading-tight text-brand-950 sm:text-xl">PN Pickleball Club</p>
+              <p className="text-sm text-gray-700 [overflow-wrap:anywhere]">pnpickleballclub.com</p>
             </div>
           </div>
           <h1 className="font-display text-2xl font-bold text-brand-950">{t('receipt.title')}</h1>
         </header>
 
-        <dl className="mb-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt className="text-gray-700">{t('receipt.no')}</dt>
-          <dd className="font-mono font-bold">{b.receiptNo}</dd>
-          <dt className="text-gray-700">{t('receipt.date')}</dt>
-          <dd>{f.dateTime(b.paidAt)}</dd>
-          <dt className="text-gray-700">{t('receipt.customer')}</dt>
-          <dd>
-            {me.name} <span className="font-mono text-gray-700">({me.shortId})</span>
-          </dd>
-          <dt className="text-gray-700">{t('booking.code')}</dt>
-          <dd className="font-mono">{b.code}</dd>
-          <dt className="text-gray-700">{t('receipt.method')}</dt>
-          <dd>{methodLabel(t, b.paymentMethod)}</dd>
+        <dl className="mb-5 flex flex-col gap-1.5">
+          {(
+            [
+              [t('receipt.no'), <span className="font-bold tabular-nums">{b.receiptNo}</span>],
+              [t('receipt.date'), f.dateTime(b.paidAt)],
+              [t('receipt.customer'), <>{me.name} <span className="whitespace-nowrap text-gray-700">({me.shortId})</span></>],
+              [t('booking.code'), b.code],
+              [t('receipt.method'), methodLabel(t, b.paymentMethod)],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="flex flex-wrap justify-between gap-x-4">
+              <dt className="text-gray-700">{label}</dt>
+              <dd className="font-medium">{value}</dd>
+            </div>
+          ))}
         </dl>
 
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-b-2 border-line">
-              <th className="py-2 font-semibold">{t('receipt.item')}</th>
-              <th className="py-2 text-right font-semibold">{t('receipt.amount')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((i) => (
-              <tr key={i.id} className="border-b border-line align-top">
-                <td className="py-2 pr-2">
-                  {f.date(i.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · {f.range(i.startMinute, i.endMinute)} · {localized(i.courtName, locale)}
-                </td>
-                <td className="whitespace-nowrap py-2 text-right tabular-nums">{f.baht(i.basePrice)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            {discount > 0 && (
-              <tr>
-                <td className="pt-2">{t('receipt.discount')}</td>
-                <td className="whitespace-nowrap pt-2 text-right tabular-nums">−{f.baht(discount)}</td>
-              </tr>
-            )}
-            {b.creditAmount > 0 && (
-              <tr>
-                <td className="pt-2">{b.usedTicket ? t('booking.creditTicket', { code: b.usedTicket.code, hours: b.usedTicket.hours }) : t('booking.creditChange', { code: b.replaces?.code ?? '' })}</td>
-                <td className="whitespace-nowrap pt-2 text-right tabular-nums">−{f.baht(Math.min(b.creditAmount, b.totalAmount))}</td>
-              </tr>
-            )}
-            <tr className="text-lg font-bold">
-              <td className="pt-3">{t('booking.paid')}</td>
-              <td className="whitespace-nowrap pt-3 text-right tabular-nums">{f.baht(b.amountDue)}</td>
-            </tr>
-          </tfoot>
-        </table>
+        <div className="flex justify-between gap-4 border-b-2 border-line pb-2 font-semibold">
+          <span>{t('receipt.item')}</span>
+          <span>{t('receipt.amount')}</span>
+        </div>
+        <ul>
+          {items.map((i) => (
+            <li key={i.id} className="flex items-start justify-between gap-4 border-b border-line py-2">
+              <span className="min-w-0">
+                <span className="block">{f.date(i.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                <span className="block text-gray-700"><span className="whitespace-nowrap">{f.range(i.startMinute, i.endMinute)}</span> · <span className="whitespace-nowrap">{localized(i.courtName, locale)}</span></span>
+              </span>
+              <span className="whitespace-nowrap tabular-nums">{f.baht(i.basePrice)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col gap-2 pt-2">
+          {discount > 0 && (
+            <div className="flex items-start justify-between gap-4">
+              <span>{t('receipt.discount')}</span>
+              <span className="whitespace-nowrap tabular-nums">−{f.baht(discount)}</span>
+            </div>
+          )}
+          {b.creditAmount > 0 && (
+            <div className="flex items-start justify-between gap-4">
+              <span className="min-w-0">{b.usedTicket ? t('booking.creditTicket', { code: b.usedTicket.code, hours: b.usedTicket.hours }) : t('booking.creditChange', { code: b.replaces?.code ?? '' })}</span>
+              <span className="whitespace-nowrap tabular-nums">−{f.baht(Math.min(b.creditAmount, b.totalAmount))}</span>
+            </div>
+          )}
+          <div className="flex items-baseline justify-between gap-4 pt-1 text-lg font-bold">
+            <span>{t('booking.paid')}</span>
+            <span className="whitespace-nowrap tabular-nums">{f.baht(b.amountDue)}</span>
+          </div>
+        </div>
       </article>
 
       <Button full onClick={() => window.print()} className="print:hidden"><Printer className="size-5 shrink-0" aria-hidden /> {t('receipt.print')}</Button>
