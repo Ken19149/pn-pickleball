@@ -156,9 +156,9 @@ Agreed with Panupun on 2026-12-09.
 | How far ahead | **15 days** |
 | Payment hold | 10 min; unpaid selections are released automatically; one unpaid hold per customer |
 | Cancellation | **Not possible once paid. No refunds, whatever the reason.** |
-| Change date/time | Allowed **more than 24 h before** the start; not within 24 h. Any free date, time **and court**. Max **2 changes** per booking (adjustable). New time costs more → customer **pays the difference**; costs less → **no money back** (both provisional, Ken 2026-12-09) |
+| Change date/time | Customer does it themselves, **more than 24 h before** the start. Any free date, time **and court**, any number of hours. Max **2 changes** per booking (adjustable). New time costs more → customer **pays the difference** (PromptPay); costs less → **no money back**. The old time stays booked until the change is paid/confirmed ✅ built (staging) |
 | Can't come | The customer may let other people play instead (nothing to do in the system) |
-| Ticket (play later) | A paid booking can be turned into a **ticket worth its hours** (e.g. "2 hours"), usable for any free time later. **No expiry** by default (adjustable). Tickets can be **given to a friend**. Who may convert and until when: still to confirm with Panupun. Does not apply after a no-show |
+| Ticket (play later) | A paid booking can be turned into a **ticket worth its court-hours** (e.g. "2 hr", worth what was paid), usable for any free time later; the courts are released at once. Default rules (Ken 2026-12-12, to confirm with Panupun): the **customer** converts it themselves, until **24 h before** the start (adjustable, can be switched off); tickets can be used **partly** (1 of 2 hours now, 1 later); a dearer time costs **the difference**, a cheaper one gives **no money back**. **No expiry** by default (adjustable). **Given to a friend** with a one-time link (first to accept gets it). Not after a no-show ✅ built (staging) |
 | No-show | No refund and no ticket |
 | Booking an hour that has already started | Not online; staff handle it as a walk-in |
 | Walk-ins | Allowed if the court is free; staff record them and take cash. Online bookings always have priority |
@@ -434,7 +434,7 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | 4 | Shopee/Lazada, Google Maps, social media links | Dad |
 | 5 | Logo, brand colours, court photos | Dad / Ken |
 | 6 | Contact phone shown in the app; LINE OA ID | Dad |
-| 7 | Confirm with Panupun: ticket conversion (who, until when; hours vs THB), price difference on changes | Dad |
+| 7 | Confirm with Panupun the defaults now built (§6): customer converts to ticket until 24 h before; ticket = hours worth what was paid, difference paid on dearer times, no money back on cheaper; partial use; one-time gift link | Dad |
 | 8 | Resend: verify `pnpickleballclub.com` for sending email | Ken |
 | 9 | Privacy policy + terms pages (needed for LINE email permission and Facebook login) | Ken / Dad |
 | 10 | Cloudflare → Rules → Managed Transforms → "Add visitor location headers" (city in login history) | Ken |
@@ -450,6 +450,7 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | M2 ✅ | Auth & roles | LINE (LIFF) + email login, roles, 2FA, audit + login log |
 | M3 ✅ | Booking core | Courts, schedule, prices/promotions, availability grid, holds (staging; test payment only) |
 | M4 ✅ | Payments & notifications | PromptPay (Stripe), webhooks, receipts, LINE + email confirmation, LINE reminder (staging; needs Stripe keys) |
+| M4b ✅ | Changes & tickets | Customer changes date/time (pays difference), "play later" tickets, gift to a friend (staging) |
 | M5 | Staff tools | Today view, check-in, no-show, walk-in |
 | M6 | Admin | Texts, pages, integrations, backups, staff management, dashboard |
 | M7 | Polish & launch | Rich menu, translations, large-font testing, UAT with Dad, go-live |

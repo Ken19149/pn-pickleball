@@ -128,19 +128,20 @@ export async function startPayment(bookingId: string, userId: string) {
   if (!booking || booking.userId !== userId) throw new ApiError(404, 'NOT_FOUND')
   if (booking.status === 'expired' || (booking.status === 'held' && booking.holdExpiresAt && booking.holdExpiresAt <= now)) throw new ApiError(409, 'HOLD_EXPIRED')
   if (booking.status !== 'held') throw new ApiError(409, 'INVALID_STATE')
+  if (booking.amountDue <= 0) throw new ApiError(409, 'NOTHING_TO_PAY')
 
   const provider = await currentProvider()
   if (!provider) throw new ApiError(503, 'PAYMENTS_UNAVAILABLE')
 
   const open = booking.payments[0]
-  if (open && open.provider === provider.name && open.qrData) return open
+  if (open && open.provider === provider.name && open.qrData && open.amount === booking.amountDue) return open
   if (open) await cancelPayment(open) // keys changed since the QR was made
 
   const attempts = await prisma.payment.count({ where: { bookingId } })
   const email = isPlaceholderEmail(booking.user.email) ? `no-email+${formatShortId(booking.user.shortId)}@pnpickleballclub.com` : booking.user.email
   let created: { ref: string; qrData: string }
   try {
-    created = await provider.createPromptPay({ bookingId, code: booking.code, amount: booking.totalAmount, email, idempotencyKey: `pnpb-${env.PNPB_ENV}-${bookingId}-${attempts}` })
+    created = await provider.createPromptPay({ bookingId, code: booking.code, amount: booking.amountDue, email, idempotencyKey: `pnpb-${env.PNPB_ENV}-${bookingId}-${attempts}` })
   } catch (err) {
     console.error('payments: could not create PromptPay QR', err)
     throw new ApiError(502, 'PAYMENT_FAILED')
@@ -148,7 +149,7 @@ export async function startPayment(bookingId: string, userId: string) {
 
   try {
     const payment = await prisma.payment.create({
-      data: { bookingId, provider: provider.name, providerRef: created.ref, method: 'promptpay', amount: booking.totalAmount, status: 'pending', qrData: created.qrData, testMode: provider.testMode },
+      data: { bookingId, provider: provider.name, providerRef: created.ref, method: 'promptpay', amount: booking.amountDue, status: 'pending', qrData: created.qrData, testMode: provider.testMode },
     })
     // The customer gets the full hold time to pay once the QR is shown.
     if (attempts === 0) {
@@ -169,6 +170,9 @@ export async function startPayment(bookingId: string, userId: string) {
 
 type PaidResult = 'confirmed' | 'already' | 'orphaned'
 
+/** Thrown inside a transaction to undo it: the booking can no longer be confirmed as it is. */
+class Abort extends Error {}
+
 /**
  * Record a successful payment and confirm the booking. If the hold had already run out,
  * the courts are taken back when still free; otherwise staff are told ("orphaned").
@@ -176,14 +180,15 @@ type PaidResult = 'confirmed' | 'already' | 'orphaned'
 export async function markPaid(paymentId: string, actorId: string | null = null): Promise<PaidResult> {
   let result: { result: PaidResult; bookingId: string }
   try {
-    result = await confirmTx(paymentId, true)
+    result = await prisma.$transaction((tx) => confirmTx(tx, paymentId, true))
   } catch (err) {
-    if (!isOverlapError(err)) throw err
-    result = await confirmTx(paymentId, false) // someone else has those courts now
+    if (!isOverlapError(err) && !(err instanceof Abort)) throw err
+    // Someone else has those courts now, or the old booking / ticket changed: keep the money on record.
+    result = await prisma.$transaction((tx) => confirmTx(tx, paymentId, false))
   }
   if (result.result === 'confirmed') {
     await audit({ actorId, action: 'booking.paid', entity: 'Booking', entityId: result.bookingId, after: { paymentId } })
-    await queueBookingNotification(result.bookingId, 'booking.confirmed')
+    await notifyConfirmed(result.bookingId)
   } else if (result.result === 'orphaned') {
     await audit({ actorId, action: 'payment.orphaned', entity: 'Booking', entityId: result.bookingId, after: { paymentId } })
     await notifyStaffOrphanedPayment(result.bookingId).catch((e) => console.error('payments: staff alert failed', e))
@@ -191,26 +196,87 @@ export async function markPaid(paymentId: string, actorId: string | null = null)
   return result.result
 }
 
-async function confirmTx(paymentId: string, reclaim: boolean) {
-  return prisma.$transaction(async (tx) => {
-    const now = new Date()
-    const claimed = await tx.payment.updateMany({ where: { id: paymentId, status: { not: 'succeeded' } }, data: { status: 'succeeded', paidAt: now, qrData: null } })
-    const payment = await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, include: { booking: true } })
-    const b = payment.booking
-    if (!claimed.count) return { result: 'already' as const, bookingId: b.id }
+async function notifyConfirmed(bookingId: string) {
+  const b = await prisma.booking.findUnique({ where: { id: bookingId }, select: { replacesId: true } })
+  await queueBookingNotification(bookingId, b?.replacesId ? 'booking.changed' : 'booking.confirmed')
+}
 
-    const lapsed = b.status === 'expired' || (b.status === 'cancelled' && b.cancelReason !== 'staff')
-    if (b.status !== 'held' && !(reclaim && lapsed)) return { result: 'orphaned' as const, bookingId: b.id }
-    if (b.status !== 'held') await tx.bookingItem.updateMany({ where: { bookingId: b.id }, data: { active: true } })
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
 
-    const [row] = await tx.$queryRaw<{ no: bigint }[]>`SELECT nextval('receipt_no_seq') AS no`
-    const no = row!.no
-    await tx.booking.update({
-      where: { id: b.id },
-      data: { status: 'confirmed', paidAt: now, paymentMethod: payment.method, receiptNo: Number(no), holdExpiresAt: null, cancelledAt: null, cancelledById: null, cancelReason: null },
+/** Claim the payment, then (if `confirm`) confirm its booking. */
+async function confirmTx(tx: Tx, paymentId: string, confirm: boolean) {
+  const now = new Date()
+  const claimed = await tx.payment.updateMany({ where: { id: paymentId, status: { not: 'succeeded' } }, data: { status: 'succeeded', paidAt: now, qrData: null } })
+  const payment = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } })
+  if (!claimed.count) return { result: 'already' as const, bookingId: payment.bookingId }
+  if (!confirm) return { result: 'orphaned' as const, bookingId: payment.bookingId }
+  const result = await finalizeTx(tx, payment.bookingId, { method: payment.method, paid: true, reclaim: true, now })
+  return { result, bookingId: payment.bookingId }
+}
+
+/**
+ * Confirm a held booking (or, with `reclaim`, one whose hold lapsed if its courts are
+ * still free). A change moves the old booking aside; a ticket gives up its hours.
+ * Throws Abort / an overlap error when that is no longer possible.
+ */
+async function finalizeTx(tx: Tx, bookingId: string, o: { method: string; paid: boolean; reclaim: boolean; now: Date }): Promise<'confirmed' | 'orphaned'> {
+  const b = await tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: { ticket: true } })
+  const lapsed = b.status === 'expired' || (b.status === 'cancelled' && b.cancelReason !== 'staff')
+  if (b.status !== 'held' && !(o.reclaim && lapsed)) return 'orphaned'
+
+  if (b.replacesId) {
+    const moved = await tx.booking.updateMany({ where: { id: b.replacesId, userId: b.userId, status: 'confirmed' }, data: { status: 'changed' } })
+    if (!moved.count) throw new Abort('the booking being changed is no longer confirmed')
+    await tx.bookingItem.updateMany({ where: { bookingId: b.replacesId }, data: { active: false } })
+  }
+  if (b.ticket && b.ticketHours > 0) {
+    const t = b.ticket
+    if (t.expiresAt && t.expiresAt <= o.now) throw new Abort('ticket expired')
+    const used = b.ticketHours === t.remainingHours ? t.remainingValue : Math.round((t.remainingValue * b.ticketHours) / t.remainingHours)
+    const left = t.remainingHours - b.ticketHours
+    const n = await tx.ticket.updateMany({
+      where: { id: t.id, ownerId: b.userId, status: 'active', remainingHours: t.remainingHours },
+      data: { remainingHours: left, remainingValue: t.remainingValue - used, status: left === 0 ? 'used' : 'active', ...(left === 0 ? { giftToken: null } : {}) },
     })
-    return { result: 'confirmed' as const, bookingId: b.id }
+    if (!n.count || left < 0) throw new Abort('ticket no longer has these hours')
+  }
+  // Hold items that overlapped the old booking (or lapsed ones) become active now.
+  await tx.bookingItem.updateMany({ where: { bookingId: b.id }, data: { active: true } })
+
+  let receiptNo: number | null = null
+  if (o.paid) {
+    const [row] = await tx.$queryRaw<{ no: bigint }[]>`SELECT nextval('receipt_no_seq') AS no`
+    receiptNo = Number(row!.no)
+  }
+  await tx.booking.update({
+    where: { id: b.id },
+    data: { status: 'confirmed', paidAt: o.now, paymentMethod: o.method, receiptNo, holdExpiresAt: null, cancelledAt: null, cancelledById: null, cancelReason: null },
   })
+  return 'confirmed'
+}
+
+/**
+ * Confirm a held booking that costs nothing more: a change to an equal or cheaper time,
+ * or hours fully covered by a ticket.
+ */
+export async function confirmWithoutPayment(bookingId: string, userId: string) {
+  const now = new Date()
+  const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: { payments: { where: { status: 'pending' } } } })
+  if (!b || b.userId !== userId) throw new ApiError(404, 'NOT_FOUND')
+  if (b.status === 'expired' || (b.status === 'held' && b.holdExpiresAt && b.holdExpiresAt <= now)) throw new ApiError(409, 'HOLD_EXPIRED')
+  if (b.status !== 'held') throw new ApiError(409, 'INVALID_STATE')
+  if (b.amountDue > 0) throw new ApiError(409, 'PAYMENT_REQUIRED')
+  for (const p of b.payments) await cancelPayment(p)
+  try {
+    const r = await prisma.$transaction((tx) => finalizeTx(tx, b.id, { method: b.ticketId ? 'ticket' : 'credit', paid: false, reclaim: false, now }))
+    if (r !== 'confirmed') throw new ApiError(409, 'INVALID_STATE')
+  } catch (err) {
+    if (err instanceof Abort) throw new ApiError(409, b.ticketId ? 'TICKET_UNAVAILABLE' : 'CHANGE_NOT_ALLOWED')
+    if (isOverlapError(err)) throw new ApiError(409, 'SLOT_TAKEN')
+    throw err
+  }
+  await audit({ actorId: userId, action: b.replacesId ? 'booking.changed' : 'booking.ticketUsed', entity: 'Booking', entityId: b.id, after: { code: b.code, replacesId: b.replacesId, ticketId: b.ticketId, hours: b.ticketHours } })
+  await notifyConfirmed(b.id)
 }
 
 /** Ask the provider how a pending payment is doing and act on the answer. */

@@ -14,12 +14,24 @@ export type BookingRules = {
   maxHoursPerBooking: number
   /** Customers can change date/time until this many hours before the start. */
   changeHoursBefore: number
+  /** Changes allowed per booking (0 = changes off). */
+  maxChanges: number
+  /** Customers may turn a paid booking into a ticket ("play later"). */
+  ticketsEnabled: boolean
+  /** … until this many hours before the start. */
+  ticketHoursBefore: number
+  /** Tickets expire after this many days (0 = never). */
+  ticketValidDays: number
 }
 export const DEFAULT_BOOKING_RULES: BookingRules = {
   daysAhead: 15,
   holdMinutes: 10,
   maxHoursPerBooking: 0,
   changeHoursBefore: 24,
+  maxChanges: 2,
+  ticketsEnabled: true,
+  ticketHoursBefore: 24,
+  ticketValidDays: 0,
 }
 
 export type CourtDto = { id: number; name: Localized; sortOrder: number; active: boolean }
@@ -44,7 +56,15 @@ export type PromotionDto = {
 }
 
 export type CellState = 'free' | 'booked' | 'blocked' | 'past' | 'closed' | 'noprice'
-export type Cell = { courtId: number; state: CellState; price: number | null; basePrice: number | null; promotionId: number | null }
+export type Cell = {
+  courtId: number
+  state: CellState
+  price: number | null
+  basePrice: number | null
+  promotionId: number | null
+  /** Changing a booking: this hour belongs to the booking being changed (shown as free). */
+  mine?: boolean
+}
 export type DayAvailability = {
   date: Ymd
   open: boolean
@@ -67,7 +87,7 @@ export type BookingInfo = {
 /** One selected hour on the grid. */
 export type SlotSelection = { courtId: number; date: Ymd; minute: number }
 
-export type BookingStatus = 'held' | 'confirmed' | 'cancelled' | 'expired' | 'completed' | 'no_show'
+export type BookingStatus = 'held' | 'confirmed' | 'cancelled' | 'expired' | 'completed' | 'no_show' | 'changed' | 'ticket'
 export type BookingItemDto = {
   id: string
   courtId: number
@@ -98,6 +118,60 @@ export type BookingDto = {
   receiptNo: string | null
   /** Open PromptPay QR while the booking is held */
   payment: PendingPayment | null
+  /** What is (or was) charged: totalAmount minus the credit, never below 0 */
+  amountDue: number
+  /** Value brought from the replaced booking or a ticket */
+  creditAmount: number
+  changeCount: number
+  /** Confirmed booking: may the customer change it / turn it into a ticket right now? */
+  changesLeft: number
+  canChange: boolean
+  canTicket: boolean
+  canTicketUntil: string
+  /** This booking replaces / was replaced by another one */
+  replaces: { id: string; code: string } | null
+  replacedBy: { id: string; code: string } | null
+  /** Ticket used to pay for this booking */
+  usedTicket: { id: string; code: string; hours: number } | null
+  /** Ticket this booking was turned into */
+  ticket: { id: string; code: string } | null
+}
+
+export type TicketStatus = 'active' | 'used' | 'expired'
+export type TicketDto = {
+  id: string
+  code: string
+  status: TicketStatus
+  hours: number
+  value: number
+  remainingHours: number
+  remainingValue: number
+  expiresAt: string | null
+  createdAt: string
+  /** The booking it was made from (only shown to whoever made it) */
+  sourceCode: string | null
+  /** Received from someone else */
+  gifted: boolean
+  /** Open "give to a friend" link */
+  giftUrl: string | null
+  /** A held booking is using it right now (cannot be given away meanwhile) */
+  inUse: boolean
+}
+
+/** What a gift link shows before it is accepted. */
+export type TicketGiftDto = { code: string; hours: number; remainingHours: number; from: string; expiresAt: string | null; status: TicketStatus; own: boolean }
+
+/**
+ * THB a ticket covers when k of its remaining hours are used: its value is spread evenly
+ * over its hours, but never more than the price of the k most expensive selected hours
+ * (a cheaper new time gives no money back; SPEC §6).
+ */
+export function ticketCredit(t: { remainingHours: number; remainingValue: number }, hourPrices: number[]): { hours: number; credit: number; value: number } {
+  const hours = Math.min(t.remainingHours, hourPrices.length)
+  if (hours <= 0) return { hours: 0, credit: 0, value: 0 }
+  const value = hours === t.remainingHours ? t.remainingValue : Math.round((t.remainingValue * hours) / t.remainingHours)
+  const top = [...hourPrices].sort((a, b) => b - a).slice(0, hours).reduce((n, p) => n + p, 0)
+  return { hours, credit: Math.min(value, top), value }
 }
 
 export type PendingPayment = {

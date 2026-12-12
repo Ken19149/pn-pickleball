@@ -3,13 +3,13 @@ import QRCode from 'qrcode'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { localized, type BookingDto, type BookingStatus, type PendingPayment, type TextKey } from '@pnpb/shared'
 import { api } from '../lib/api.ts'
-import { useBooking, useBookingInfo, useMyBookings } from '../lib/booking.ts'
+import { useBooking, useBookingInfo, useMyBookings, useMyTickets } from '../lib/booking.ts'
 import { errorKey } from '../lib/errors.ts'
 import { useFormat, useI18n } from '../lib/i18n.tsx'
 import { queryClient, useMe, usePublicConfig } from '../lib/queries.ts'
 import { Alert, Badge, Button, Card, PageTitle } from '../components/ui.tsx'
 import { Loading } from './Book.tsx'
-import { CalendarPlus, Check, Download, ExternalLink, ReceiptText } from 'lucide-react'
+import { CalendarClock, CalendarPlus, Check, Download, ExternalLink, ReceiptText, Ticket } from 'lucide-react'
 import { BackLink } from '../components/BackLink.tsx'
 
 const TONE: Record<BookingStatus, 'green' | 'amber' | 'gray' | 'red' | 'blue'> = {
@@ -19,6 +19,8 @@ const TONE: Record<BookingStatus, 'green' | 'amber' | 'gray' | 'red' | 'blue'> =
   expired: 'gray',
   completed: 'blue',
   no_show: 'red',
+  changed: 'gray',
+  ticket: 'blue',
 }
 
 function StatusBadge({ status }: { status: BookingStatus }) {
@@ -63,6 +65,8 @@ function MyBookingsInner() {
   const { t } = useI18n()
   const f = useFormat()
   const { data, isLoading, error } = useMyBookings()
+  const { data: tickets } = useMyTickets()
+  const activeTickets = (tickets ?? []).filter((x) => x.status === 'active')
   if (isLoading) return <Loading />
   if (error) return <Alert kind="error">{t(errorKey(error))}</Alert>
   const now = Date.now()
@@ -88,6 +92,13 @@ function MyBookingsInner() {
       <Link to="/book" className="flex min-h-14 items-center justify-center rounded-2xl bg-lime px-4 font-display text-lg font-bold text-brand-950 shadow-md">
         <CalendarPlus className="size-6 shrink-0" aria-hidden /> {t('bookings.bookNow')}
       </Link>
+      {activeTickets.length > 0 && (
+        <Link to="/tickets" className="flex min-h-12 items-center gap-3 rounded-2xl border-2 border-brand-300 bg-white px-4 py-2 font-semibold text-brand-900 shadow-sm">
+          <Ticket className="size-6 shrink-0 text-brand-700" aria-hidden />
+          <span className="flex-1">{t('tickets.youHave', { hours: activeTickets.reduce((n, x) => n + x.remainingHours, 0) })}</span>
+          <ArrowRightIcon />
+        </Link>
+      )}
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-bold text-brand-950">{t('bookings.upcoming')}</h2>
         {upcoming.length ? upcoming.map(row) : <p className="text-gray-700">{t('bookings.empty')}</p>}
@@ -131,7 +142,50 @@ function Countdown({ until, onDone }: { until: string; onDone: () => void }) {
 
 /** "PromptPay" / "Cash" … for a stored payment method. */
 export function methodLabel(t: (k: TextKey) => string, method: string | null) {
-  return method && ['promptpay', 'test', 'cash', 'transfer'].includes(method) ? t(`pay.method.${method}` as TextKey) : (method ?? '—')
+  return method && ['promptpay', 'test', 'cash', 'transfer', 'ticket', 'credit'].includes(method) ? t(`pay.method.${method}` as TextKey) : (method ?? '—')
+}
+
+const hoursOf = (b: BookingDto) => b.items.reduce((n, i) => n + (i.endMinute - i.startMinute) / 60, 0)
+
+function ArrowRightIcon() {
+  return <span aria-hidden className="text-xl text-brand-700">›</span>
+}
+
+/** Held booking: use one of my tickets for it. */
+function TicketPicker({ b, onError }: { b: BookingDto; onError: (m: string | null) => void }) {
+  const { t } = useI18n()
+  const f = useFormat()
+  const { data: tickets } = useMyTickets()
+  const [busy, setBusy] = useState(false)
+  const usable = (tickets ?? []).filter((x) => x.status === 'active' && x.remainingHours > 0)
+  if (!usable.length && !b.usedTicket) return null
+  async function choose(ticketId: string | null) {
+    setBusy(true)
+    onError(null)
+    try {
+      queryClient.setQueryData(['booking', b.id], await api<BookingDto>(`/api/me/bookings/${b.id}/use-ticket`, { method: 'POST', json: { ticketId } }))
+    } catch (err) {
+      onError(t(errorKey(err)))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Card title={<span className="flex items-center gap-2"><Ticket className="size-5 text-brand-700" aria-hidden /> {t('tickets.use')}</span>}>
+      <div className="flex flex-col gap-2" role="radiogroup" aria-label={t('tickets.use')}>
+        {[{ id: null as string | null, label: t('tickets.dontUse') }, ...usable.map((x) => ({ id: x.id as string | null, label: t('tickets.option', { code: x.code, hours: x.remainingHours, amount: f.baht(x.remainingValue) }) }))].map((o) => {
+          const on = (b.usedTicket?.id ?? null) === o.id
+          return (
+            <label key={o.id ?? 'none'} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 ${on ? 'border-brand-700 bg-brand-50' : 'border-line bg-white'}`}>
+              <input type="radio" name="ticket" className="size-5 accent-brand-700" checked={on} disabled={busy} onChange={() => void choose(o.id)} />
+              <span className="font-medium">{o.label}</span>
+            </label>
+          )
+        })}
+      </div>
+      {b.usedTicket && b.amountDue > 0 && <p className="mt-2 text-sm text-gray-700">{t('tickets.payDifference', { amount: f.baht(b.amountDue) })}</p>}
+    </Card>
+  )
 }
 
 /** Before the QR: the no-refund rule must be accepted. */
@@ -149,7 +203,7 @@ function PayStart({ b, onPay, busy }: { b: BookingDto; onPay: () => void; busy: 
         <span className="font-medium">{t('pay.agree')}</span>
       </label>
       <Button variant="accent" full disabled={!agree} loading={busy} onClick={onPay} className="font-display text-lg">
-        {t('pay.button', { amount: f.baht(b.totalAmount) })}
+        {t('pay.button', { amount: f.baht(b.amountDue) })}
       </Button>
     </Card>
   )
@@ -170,7 +224,7 @@ function PromptPayPanel({ code, payment, onTestPay, busy }: { code: string; paym
         {src ? <img src={src} alt={`PromptPay QR ${code}`} className="aspect-square w-full max-w-72 rounded-lg border-2 border-line" /> : <div className="aspect-square w-full max-w-72 animate-pulse rounded-lg bg-gray-100" />}
         <p className="font-display text-3xl font-bold text-brand-950">{f.baht(payment.amount)}</p>
         {src && (
-          <a href={src} download={`PromptPay-${code}.png`} className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-brand-300 px-4 font-semibold text-brand-700">
+          <a href={src} download={`PromptPay-${code}.png`} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-brand-300 px-4 font-semibold text-brand-700">
             <Download className="size-5 shrink-0" aria-hidden /> {t('pay.saveQr')}
           </a>
         )}
@@ -216,16 +270,19 @@ function BookingDetailInner() {
   if (isLoading) return <Loading />
   if (error || !b) return <Alert kind="error">{t(errorKey(error))}</Alert>
 
-  async function act(kind: 'start' | 'testPay' | 'release') {
+  async function act(kind: 'start' | 'testPay' | 'release' | 'confirm' | 'ticket') {
     setBusy(kind)
     setMsg(null)
     try {
       if (kind === 'start') queryClient.setQueryData(['booking', id], await api<BookingDto>(`/api/me/bookings/${id}/pay`, { method: 'POST' }))
       else if (kind === 'testPay') await api(`/api/me/bookings/${id}/test-pay`, { method: 'POST' })
+      else if (kind === 'confirm') queryClient.setQueryData(['booking', id], await api<BookingDto>(`/api/me/bookings/${id}/confirm`, { method: 'POST' }))
+      else if (kind === 'ticket') queryClient.setQueryData(['booking', id], await api<BookingDto>(`/api/me/bookings/${id}/ticket`, { method: 'POST' }))
       else await api(`/api/me/bookings/${id}`, { method: 'DELETE' })
       await queryClient.invalidateQueries({ queryKey: ['availability'] })
       await queryClient.invalidateQueries({ queryKey: ['my-bookings'] })
-      if (kind === 'release') navigate('/book')
+      await queryClient.invalidateQueries({ queryKey: ['my-tickets'] })
+      if (kind === 'release') navigate(b?.replaces ? `/bookings/${b.replaces.id}` : '/book')
       else if (kind === 'testPay') await refetch()
     } catch (err) {
       setMsg(t(errorKey(err)))
@@ -236,7 +293,6 @@ function BookingDetailInner() {
   }
 
   const saved = b.baseAmount - b.totalAmount
-  const canChange = new Date(b.canChangeUntil).getTime() > Date.now()
 
   return (
     <div className="flex flex-col gap-4">
@@ -250,7 +306,7 @@ function BookingDetailInner() {
           <p className="font-mono text-4xl font-bold tracking-wider text-brand-950">{b.code}</p>
           <p className="mt-1 text-gray-800">{t('booking.showAtCounter')}</p>
           {b.receiptNo && (
-            <Link to={`/bookings/${b.id}/receipt`} className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-brand-300 px-5 font-semibold text-brand-700">
+            <Link to={`/bookings/${b.id}/receipt`} className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-brand-300 px-5 font-semibold text-brand-700">
               <ReceiptText className="size-5 shrink-0" aria-hidden /> {t('receipt.view')}
             </Link>
           )}
@@ -264,6 +320,26 @@ function BookingDetailInner() {
             <Countdown until={b.holdExpiresAt} onDone={() => void refetch()} />
           </div>
           <p className="text-amber-950">{t('booking.payWithin', { time: info?.rules.holdMinutes ?? 10 })}</p>
+        </div>
+      )}
+
+      {b.status === 'changed' && (
+        <div className="flex flex-col gap-3">
+          <PageTitle>{t('booking.status.changed')}</PageTitle>
+          {b.replacedBy && (
+            <Link to={`/bookings/${b.replacedBy.id}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-lime px-4 font-display font-bold text-brand-950">
+              <CalendarClock className="size-5 shrink-0" aria-hidden /> {t('change.movedTo', { code: b.replacedBy.code })}
+            </Link>
+          )}
+        </div>
+      )}
+
+      {b.status === 'ticket' && (
+        <div className="flex flex-col gap-3">
+          <PageTitle>{t('booking.status.ticket')}</PageTitle>
+          <Link to="/tickets" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-lime px-4 font-display font-bold text-brand-950">
+            <Ticket className="size-5 shrink-0" aria-hidden /> {t('tickets.turnedInto', { code: b.ticket?.code ?? '' })}
+          </Link>
         </div>
       )}
 
@@ -285,10 +361,23 @@ function BookingDetailInner() {
           <StatusBadge status={b.status} />
         </div>
         <Items b={b} />
+        {b.creditAmount > 0 && (
+          <div className="mt-3 flex flex-col gap-1 border-t-2 border-line pt-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span>{t('booking.price')}</span>
+              <span>{f.baht(b.totalAmount)}</span>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span>{b.usedTicket ? t('booking.creditTicket', { code: b.usedTicket.code, hours: b.usedTicket.hours }) : t('booking.creditChange', { code: b.replaces?.code ?? '' })}</span>
+              <span>−{f.baht(b.creditAmount)}</span>
+            </div>
+            {b.creditAmount > b.totalAmount && b.replaces && <p className="text-sm text-gray-700">{t('change.noRefund')}</p>}
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t-2 border-line pt-3">
-          <span className="font-semibold">{t('booking.total')}</span>
+          <span className="font-semibold">{b.paidAt ? t('booking.paid') : t('booking.total')}</span>
           <span className="text-right">
-            <span className="font-display text-2xl font-bold text-brand-950">{f.baht(b.totalAmount)}</span>
+            <span className="font-display text-2xl font-bold text-brand-950">{f.baht(b.amountDue)}</span>
             {saved > 0 && <span className="block text-sm font-medium text-lime-dark">{t('booking.youSave', { amount: f.baht(saved) })}</span>}
           </span>
         </div>
@@ -302,7 +391,15 @@ function BookingDetailInner() {
 
       {b.status === 'held' && (
         <div className="flex flex-col gap-3">
-          {b.payment ? (
+          {!b.replaces && <TicketPicker b={b} onError={setMsg} />}
+          {b.amountDue === 0 ? (
+            <Card>
+              <p className="mb-3 text-gray-900">{b.replaces ? t('change.confirmHint') : t('tickets.confirmHint')}</p>
+              <Button variant="accent" full loading={busy === 'confirm'} onClick={() => void act('confirm')} className="font-display text-lg">
+                <Check className="size-5 shrink-0" strokeWidth={3} aria-hidden /> {b.replaces ? t('change.confirm') : t('tickets.confirm')}
+              </Button>
+            </Card>
+          ) : b.payment ? (
             <PromptPayPanel code={b.code} payment={b.payment} busy={busy === 'testPay'} onTestPay={() => void act('testPay')} />
           ) : (
             <PayStart b={b} busy={busy === 'start'} onPay={() => void act('start')} />
@@ -314,17 +411,44 @@ function BookingDetailInner() {
               if (confirm(t('booking.releaseConfirm'))) void act('release')
             }}
           >
-            {t('booking.release')}
+            {b.replaces ? t('change.cancel') : t('booking.release')}
           </Button>
         </div>
       )}
 
       {b.status === 'confirmed' && (
-        <Card>
-          <p className="text-gray-900">{t('book.policy')}</p>
-          <p className="mt-2 text-gray-900">
-            {canChange ? t('booking.change', { when: f.dateTime(b.canChangeUntil) }) : t('booking.noChange', { hours: info?.rules.changeHoursBefore ?? 24 })}
-          </p>
+        <Card title={t('booking.cantCome')}>
+          <div className="flex flex-col gap-3">
+            {b.canChange && (
+              <div>
+                <Link to={`/book?change=${b.id}&date=${b.items[0]?.date ?? ''}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-brand-300 bg-white px-4 font-semibold text-brand-900">
+                  <CalendarClock className="size-5 shrink-0" aria-hidden /> {t('change.button')}
+                </Link>
+                <p className="mt-1 text-sm text-gray-700">{t('change.until', { when: f.dateTime(b.canChangeUntil), n: b.changesLeft })}</p>
+              </div>
+            )}
+            {b.canTicket && (
+              <div>
+                <Button
+                  variant="secondary"
+                  full
+                  loading={busy === 'ticket'}
+                  onClick={() => {
+                    if (confirm(t('tickets.convertConfirm', { hours: hoursOf(b) }))) void act('ticket')
+                  }}
+                >
+                  <Ticket className="size-5 shrink-0" aria-hidden /> {t('tickets.convert', { hours: hoursOf(b) })}
+                </Button>
+                <p className="mt-1 text-sm text-gray-700">{t('tickets.convertHint', { when: f.dateTime(b.canTicketUntil) })}</p>
+              </div>
+            )}
+            {!b.canChange && !b.canTicket && (
+              <p className="text-gray-900">
+                {b.changesLeft === 0 && new Date(b.canChangeUntil).getTime() > Date.now() ? t('change.noneLeft') : t('booking.noChange', { hours: info?.rules.changeHoursBefore ?? 24 })}
+              </p>
+            )}
+            <p className="text-sm text-gray-700">{t('booking.otherPlayer')}</p>
+          </div>
         </Card>
       )}
 

@@ -65,6 +65,7 @@ export function AccountMenu() {
           </div>
           <Link role="menuitem" to="/profile" className={item}>{t('profile.title')}</Link>
           <Link role="menuitem" to="/bookings" className={item}>{t('home.myBookings')}</Link>
+          <Link role="menuitem" to="/tickets" className={item}>{t('tickets.title')}</Link>
           {me.isStaff && <Link role="menuitem" to="/admin" className={item}>{t('nav.staff')}</Link>}
           <button role="menuitem" onClick={() => logout(navigate)} className={`${item} flex items-center gap-2 border-t-2 border-line text-red-700`}>
             <LogOut className="size-5" aria-hidden /> {t('nav.logout')}

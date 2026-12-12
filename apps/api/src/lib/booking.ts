@@ -26,7 +26,7 @@ import {
   type SlotSelection,
   type Ymd,
 } from '@pnpb/shared'
-import type { Booking, BookingItem, Court, Payment, Prisma, Promotion } from '../generated/prisma/client.ts'
+import type { Booking, BookingItem, Court, Payment, Prisma, Promotion, Ticket } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { ApiError } from './errors.ts'
 
@@ -119,7 +119,7 @@ type ItemWithBooking = BookingItem & { booking: Pick<Booking, 'id' | 'code' | 's
 /**
  * Grid for one date. `forStaff` also returns who booked each slot and allows any date.
  */
-export async function dayAvailability(date: Ymd, opts: { now?: Date; forStaff?: boolean } = {}) {
+export async function dayAvailability(date: Ymd, opts: { now?: Date; forStaff?: boolean; exceptBookingId?: string } = {}) {
   const now = opts.now ?? new Date()
   await expireHolds(now)
   const [{ today, lastDate }, courts, hours, pricing] = await Promise.all([bookingWindow(now), activeCourts(), hoursFor(date), loadPricing()])
@@ -133,10 +133,13 @@ export async function dayAvailability(date: Ymd, opts: { now?: Date; forStaff?: 
   const [blocks, items] = await Promise.all([
     prisma.courtBlock.findMany({ where: { startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } } }),
     prisma.bookingItem.findMany({
-      where: { active: true, startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } },
+      where: { active: true, startsAt: { lt: dayEnd }, endsAt: { gt: dayStart }, ...(opts.exceptBookingId ? { bookingId: { not: opts.exceptBookingId } } : {}) },
       include: { booking: { select: { id: true, code: true, status: true, source: true, user: { select: { name: true, phone: true, shortId: true } } } } },
     }),
   ])
+  const own = opts.exceptBookingId
+    ? await prisma.bookingItem.findMany({ where: { bookingId: opts.exceptBookingId, active: true, startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } } })
+    : []
   const weekday = weekdayOf(date)
   for (let m = hours.open; m + SLOT_MINUTES <= hours.close; m += SLOT_MINUTES) {
     const start = toInstant(date, m)
@@ -151,6 +154,7 @@ export async function dayAvailability(date: Ymd, opts: { now?: Date; forStaff?: 
       } else if (blocks.some((b) => (b.courtId == null || b.courtId === court.id) && b.startsAt < end && b.endsAt > start)) cell.state = 'blocked'
       else if (start <= now) cell.state = 'past'
       else if (!p) cell.state = 'noprice'
+      if (own.some((i) => i.courtId === court.id && i.startsAt < end && i.endsAt > start)) cell.mine = true
       return cell
     })
     base.slots.push({ minute: m, cells })
@@ -181,9 +185,17 @@ export function isOverlapError(err: unknown): boolean {
  * Turn a selection of hours into one held booking (unpaid, expires after rules.holdMinutes).
  * Any earlier unpaid hold of the same customer is released first (one hold per customer).
  */
-export async function createHold(userId: string, selection: SlotSelection[], opts: { now?: Date } = {}) {
+export async function createHold(userId: string, selection: SlotSelection[], opts: { now?: Date; replacesId?: string } = {}) {
   const now = opts.now ?? new Date()
   const { rules, today, lastDate } = await bookingWindow(now)
+  // Changing a booking: its own hours count as free, and its value is credited.
+  const old = opts.replacesId ? await prisma.booking.findUnique({ where: { id: opts.replacesId }, include: { items: { where: { active: true } } } }) : null
+  if (opts.replacesId) {
+    if (!old || old.userId !== userId) throw new ApiError(404, 'NOT_FOUND')
+    const why = changeBlocked(old, old.items, rules, now)
+    if (why) throw new ApiError(409, 'CHANGE_NOT_ALLOWED', undefined, { reason: why })
+  }
+  const isOld = (courtId: number, start: Date) => !!old?.items.some((i) => i.courtId === courtId && i.startsAt <= start && i.endsAt > start)
   const unique = [...new Map(selection.map((s) => [`${s.courtId}|${s.date}|${s.minute}`, s])).values()]
   if (!unique.length) throw new ApiError(400, 'VALIDATION')
   if (rules.maxHoursPerBooking > 0 && unique.length * (SLOT_MINUTES / 60) > rules.maxHoursPerBooking) throw new ApiError(400, 'TOO_MANY_HOURS')
@@ -192,7 +204,7 @@ export async function createHold(userId: string, selection: SlotSelection[], opt
   const priced: (SlotSelection & { price: number; basePrice: number; promotionId: number | null })[] = []
   for (const date of [...new Set(unique.map((s) => s.date))].sort()) {
     if (!isYmd(date) || date < today || date > lastDate) throw new ApiError(400, 'DATE_NOT_BOOKABLE')
-    const day = await dayAvailability(date, { now })
+    const day = await dayAvailability(date, { now, exceptBookingId: old?.id })
     for (const s of unique.filter((x) => x.date === date)) {
       const cell = day.slots.find((r) => r.minute === s.minute)?.cells.find((c) => c.courtId === s.courtId)
       if (!cell) throw new ApiError(409, 'SLOT_UNAVAILABLE', undefined, s)
@@ -203,6 +215,12 @@ export async function createHold(userId: string, selection: SlotSelection[], opt
   }
 
   // Merge neighbouring hours on the same court into one item.
+  if (old) {
+    const oldHours = old.items.reduce((n, i) => n + (i.endsAt.getTime() - i.startsAt.getTime()) / (SLOT_MINUTES * 60_000), 0)
+    if (priced.length === oldHours && priced.every((h) => isOld(h.courtId, toInstant(h.date, h.minute)))) throw new ApiError(400, 'NO_CHANGE')
+  }
+
+  // Hours the old booking still holds stay inactive until the change is confirmed.
   priced.sort((a, b) => a.courtId - b.courtId || a.date.localeCompare(b.date) || a.minute - b.minute)
   const items: Prisma.BookingItemCreateWithoutBookingInput[] = []
   let run: typeof priced = []
@@ -216,23 +234,26 @@ export async function createHold(userId: string, selection: SlotSelection[], opt
       price: run.reduce((n, h) => n + h.price, 0),
       basePrice: run.reduce((n, h) => n + h.basePrice, 0),
       breakdown: run.map((h) => ({ minute: h.minute, price: h.price, basePrice: h.basePrice, promotionId: h.promotionId })),
+      active: !isOld(f.courtId, toInstant(f.date, f.minute)),
     })
     run = []
   }
   for (const h of priced) {
     const prev = run[run.length - 1]
-    if (prev && !(prev.courtId === h.courtId && prev.date === h.date && prev.minute + SLOT_MINUTES === h.minute)) flush()
+    const sameKind = prev && isOld(prev.courtId, toInstant(prev.date, prev.minute)) === isOld(h.courtId, toInstant(h.date, h.minute))
+    if (prev && !(sameKind && prev.courtId === h.courtId && prev.date === h.date && prev.minute + SLOT_MINUTES === h.minute)) flush()
     run.push(h)
   }
   flush()
 
   const total = items.reduce((n, i) => n + (i.price as number), 0)
+  const credit = old ? old.totalAmount : 0
   for (let attempt = 0; ; attempt++) {
     try {
       return await prisma.$transaction(async (tx) => {
-        const old = await tx.booking.findMany({ where: { userId, status: 'held' }, select: { id: true } })
-        if (old.length) {
-          const ids = old.map((b) => b.id)
+        const stale = await tx.booking.findMany({ where: { userId, status: 'held' }, select: { id: true } })
+        if (stale.length) {
+          const ids = stale.map((b) => b.id)
           await tx.booking.updateMany({ where: { id: { in: ids } }, data: { status: 'cancelled', cancelledAt: now, cancelReason: 'replaced' } })
           await tx.bookingItem.updateMany({ where: { bookingId: { in: ids } }, data: { active: false } })
         }
@@ -244,6 +265,10 @@ export async function createHold(userId: string, selection: SlotSelection[], opt
             status: 'held',
             holdExpiresAt: new Date(now.getTime() + rules.holdMinutes * 60_000),
             totalAmount: total,
+            creditAmount: credit,
+            amountDue: Math.max(0, total - credit),
+            replacesId: old?.id ?? null,
+            changeCount: old ? old.changeCount + 1 : 0,
             items: { create: items },
           },
         })
@@ -257,14 +282,55 @@ export async function createHold(userId: string, selection: SlotSelection[], opt
   }
 }
 
+// ------------------------------------------------------------------ change / ticket rules
+
+const firstStart = (items: Pick<BookingItem, 'startsAt'>[]) => (items.length ? new Date(Math.min(...items.map((i) => i.startsAt.getTime()))) : null)
+
+/** Why this booking cannot be changed now (null = it can). */
+export function changeBlocked(b: Pick<Booking, 'status' | 'changeCount'>, items: Pick<BookingItem, 'startsAt'>[], rules: BookingRules, now = new Date()) {
+  const start = firstStart(items)
+  if (b.status !== 'confirmed' || !start) return 'status'
+  if (b.changeCount >= rules.maxChanges) return 'limit'
+  if (start.getTime() - rules.changeHoursBefore * 3_600_000 <= now.getTime()) return 'late'
+  return null
+}
+
+/** Why this booking cannot become a ticket now (null = it can). */
+export function ticketBlocked(b: Pick<Booking, 'status'>, items: Pick<BookingItem, 'startsAt'>[], rules: BookingRules, now = new Date()) {
+  const start = firstStart(items)
+  if (!rules.ticketsEnabled) return 'off'
+  if (b.status !== 'confirmed' || !start) return 'status'
+  if (start.getTime() - rules.ticketHoursBefore * 3_600_000 <= now.getTime()) return 'late'
+  return null
+}
+
+/** Court-hours in a booking (2 courts × 1 hour = 2). */
+export const bookingHours = (items: Pick<BookingItem, 'startsAt' | 'endsAt'>[]) =>
+  items.reduce((n, i) => n + Math.round((i.endsAt.getTime() - i.startsAt.getTime()) / (SLOT_MINUTES * 60_000)), 0)
+
+/** Price of each hour in a booking (from the per-hour breakdown). */
+export const hourPrices = (items: Pick<BookingItem, 'breakdown' | 'price'>[]) =>
+  items.flatMap((i) => (Array.isArray(i.breakdown) ? (i.breakdown as { price: number }[]).map((h) => h.price) : [i.price]))
+
 // ------------------------------------------------------------------ serialisation
 
-type BookingFull = Booking & { items: (BookingItem & { court: Court })[]; payments: Payment[] }
+type BookingFull = Booking & {
+  items: (BookingItem & { court: Court })[]
+  payments: Payment[]
+  replaces: Pick<Booking, 'id' | 'code'> | null
+  replacedBy: Pick<Booking, 'id' | 'code' | 'status'>[]
+  ticket: Pick<Ticket, 'id' | 'code'> | null
+  createdTicket: Pick<Ticket, 'id' | 'code'> | null
+}
 
 export async function bookingDto(b: BookingFull, rules?: BookingRules): Promise<BookingDto> {
   const r = rules ?? (await getRules())
   const items = [...b.items].sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime() || x.courtId - y.courtId)
   const first = items[0]?.startsAt ?? b.createdAt
+  const now = new Date()
+  // Items of a held change that overlap the old booking are inactive until it is confirmed.
+  const live = b.status === 'held' || b.status === 'confirmed' ? items : []
+  const changed = b.replacedBy.find((x) => x.status === 'confirmed')
   return {
     id: b.id,
     code: b.code,
@@ -279,6 +345,17 @@ export async function bookingDto(b: BookingFull, rules?: BookingRules): Promise<
     cancelReason: b.cancelReason,
     startsAt: first.toISOString(),
     canChangeUntil: new Date(first.getTime() - r.changeHoursBefore * 3_600_000).toISOString(),
+    canTicketUntil: new Date(first.getTime() - r.ticketHoursBefore * 3_600_000).toISOString(),
+    changeCount: b.changeCount,
+    changesLeft: Math.max(0, r.maxChanges - b.changeCount),
+    canChange: !changeBlocked(b, live, r, now),
+    canTicket: !ticketBlocked(b, live, r, now),
+    amountDue: b.amountDue,
+    creditAmount: b.creditAmount,
+    replaces: b.replaces ? { id: b.replaces.id, code: b.replaces.code } : null,
+    replacedBy: changed ? { id: changed.id, code: changed.code } : null,
+    usedTicket: b.ticket ? { id: b.ticket.id, code: b.ticket.code, hours: b.ticketHours } : null,
+    ticket: b.createdTicket ? { id: b.createdTicket.id, code: b.createdTicket.code } : null,
     receiptNo: b.receiptNo == null ? null : formatReceiptNo(b.receiptNo),
     payment: (() => {
       const p = b.status === 'held' ? b.payments.find((x) => x.status === 'pending' && x.qrData) : undefined
@@ -300,4 +377,11 @@ export async function bookingDto(b: BookingFull, rules?: BookingRules): Promise<
   }
 }
 
-export const bookingInclude = { items: { include: { court: true } }, payments: { where: { status: 'pending' } } } as const
+export const bookingInclude = {
+  items: { include: { court: true } },
+  payments: { where: { status: 'pending' } },
+  replaces: { select: { id: true, code: true } },
+  replacedBy: { select: { id: true, code: true, status: true } },
+  ticket: { select: { id: true, code: true } },
+  createdTicket: { select: { id: true, code: true } },
+} as const

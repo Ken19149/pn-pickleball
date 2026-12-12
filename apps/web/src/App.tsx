@@ -15,6 +15,7 @@ import { Integrations } from './pages/admin/Integrations.tsx'
 import { Day } from './pages/admin/Day.tsx'
 import { Schedule } from './pages/admin/Schedule.tsx'
 import { Pricing } from './pages/admin/Pricing.tsx'
+import { TicketGift, Tickets } from './pages/Tickets.tsx'
 
 export function App() {
   return (
@@ -26,6 +27,8 @@ export function App() {
           <Route path="bookings" element={<MyBookings />} />
           <Route path="bookings/:id" element={<BookingDetail />} />
           <Route path="bookings/:id/receipt" element={<Receipt />} />
+          <Route path="tickets" element={<Tickets />} />
+          <Route path="tickets/gift/:token" element={<TicketGift />} />
           <Route path="login" element={<Login />} />
           <Route path="signup" element={<Signup />} />
           <Route path="forgot-password" element={<ForgotPassword />} />

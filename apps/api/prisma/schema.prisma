@@ -32,12 +32,13 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  sessions    Session[]
-  accounts    Account[]
-  twoFactor   TwoFactor?
-  loginEvents LoginEvent[]
-  auditLogs   AuditLog[]   @relation("actor")
+  sessions      Session[]
+  accounts      Account[]
+  twoFactor     TwoFactor?
+  loginEvents   LoginEvent[]
+  auditLogs     AuditLog[]     @relation("actor")
   bookings      Booking[]      @relation("bookingUser")
+  tickets       Ticket[]       @relation("ticketOwner")
   notifications Notification[]
 
   @@index([role])
@@ -239,7 +240,7 @@ model Booking {
   createdById   String?
   /// online | walkin | staff
   source        String    @default("online")
-  /// held | confirmed | cancelled | expired | completed | no_show
+  /// held | confirmed | cancelled | expired | completed | no_show | changed | ticket
   status        String
   holdExpiresAt DateTime?
   totalAmount   Int
@@ -249,6 +250,22 @@ model Booking {
   /// Sequential receipt number (shown as R-000123), given when the booking is paid.
   receiptNo     Int?      @unique
   note          String?
+  /// Times the date/time was changed (carried over to the booking that replaces it)
+  changeCount   Int       @default(0)
+  /// This booking replaces an earlier one (change of date/time)
+  replacesId    String?
+  replaces      Booking?  @relation("bookingChange", fields: [replacesId], references: [id])
+  replacedBy    Booking[] @relation("bookingChange")
+  /// Value brought from the replaced booking or a ticket. amountDue = max(0, totalAmount − creditAmount)
+  creditAmount  Int       @default(0)
+  /// What is (or was) charged for this booking
+  amountDue     Int
+  /// Ticket hours used to pay for this booking
+  ticketId      String?
+  ticket        Ticket?   @relation("ticketUse", fields: [ticketId], references: [id])
+  ticketHours   Int       @default(0)
+  /// Set when this booking was turned into a ticket
+  createdTicket Ticket?   @relation("ticketSource")
   cancelledAt   DateTime?
   cancelledById String?
   cancelReason  String?
@@ -261,24 +278,54 @@ model Booking {
 
   @@index([userId, createdAt])
   @@index([status, holdExpiresAt])
+  @@index([replacesId])
+  @@index([ticketId])
+}
+
+/// "Play later": a paid booking turned into hours that can be used for any free time (SPEC §6).
+model Ticket {
+  id              String    @id @default(cuid())
+  /// Shown to customers, e.g. TK-7K3Q9
+  code            String    @unique
+  ownerId         String
+  owner           User      @relation("ticketOwner", fields: [ownerId], references: [id])
+  sourceBookingId String    @unique
+  sourceBooking   Booking   @relation("ticketSource", fields: [sourceBookingId], references: [id])
+  /// Court-hours and the THB paid for them
+  hours           Int
+  value           Int
+  remainingHours  Int
+  remainingValue  Int
+  /// active | used | expired
+  status          String    @default("active")
+  expiresAt       DateTime?
+  /// Open "give to a friend" link
+  giftToken       String?   @unique
+  giftCreatedAt   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  uses Booking[] @relation("ticketUse")
+
+  @@index([ownerId, status])
 }
 
 /// One court for one continuous time range. `active` mirrors held/confirmed so the
 /// database can refuse overlaps (exclusion constraint added in the migration SQL).
 model BookingItem {
-  id          String   @id @default(cuid())
-  bookingId   String
-  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  courtId     Int
-  court       Court    @relation(fields: [courtId], references: [id])
-  startsAt    DateTime
-  endsAt      DateTime
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  courtId   Int
+  court     Court    @relation(fields: [courtId], references: [id])
+  startsAt  DateTime
+  endsAt    DateTime
   /// What the customer pays for this range, and the normal price before promotions
-  price       Int
-  basePrice   Int
+  price     Int
+  basePrice Int
   /// Per-hour breakdown: [{ start, price, basePrice, promotionId }]
-  breakdown   Json
-  active      Boolean  @default(true)
+  breakdown Json
+  active    Boolean  @default(true)
 
   @@index([courtId, startsAt])
   @@index([bookingId])

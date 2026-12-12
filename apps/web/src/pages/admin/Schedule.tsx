@@ -282,7 +282,7 @@ function Rules({ data }: { data: ScheduleData }) {
   const { t } = useI18n()
   const s = useSave()
   const [r, setR] = useState(data.rules)
-  const num = (k: keyof BookingRules, label: string) => (
+  const num = (k: Exclude<keyof BookingRules, 'ticketsEnabled'>, label: string) => (
     <Field label={label} type="number" inputMode="numeric" min={0} required value={r[k]} onChange={(e) => setR({ ...r, [k]: Number(e.target.value) })} />
   )
   return (
@@ -299,7 +299,14 @@ function Rules({ data }: { data: ScheduleData }) {
           {num('holdMinutes', t('admin.rules.holdMinutes'))}
           {num('maxHoursPerBooking', t('admin.rules.maxHours'))}
           {num('changeHoursBefore', t('admin.rules.changeHours'))}
+          {num('maxChanges', t('admin.rules.maxChanges'))}
+          {num('ticketHoursBefore', t('admin.rules.ticketHours'))}
+          {num('ticketValidDays', t('admin.rules.ticketDays'))}
         </div>
+        <label className="flex min-h-12 cursor-pointer items-center gap-3">
+          <input type="checkbox" className="size-6 accent-brand-700" checked={r.ticketsEnabled} onChange={(e) => setR({ ...r, ticketsEnabled: e.target.checked })} />
+          <span className="font-medium">{t('admin.rules.ticketsEnabled')}</span>
+        </label>
         <Button type="submit" loading={s.busy} className="self-start">{t('common.save')}</Button>
         <s.Msg />
       </form>

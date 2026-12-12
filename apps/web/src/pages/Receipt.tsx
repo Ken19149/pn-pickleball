@@ -88,9 +88,15 @@ function ReceiptInner() {
                 <td className="whitespace-nowrap pt-2 text-right tabular-nums">−{f.baht(discount)}</td>
               </tr>
             )}
+            {b.creditAmount > 0 && (
+              <tr>
+                <td className="pt-2">{b.usedTicket ? t('booking.creditTicket', { code: b.usedTicket.code, hours: b.usedTicket.hours }) : t('booking.creditChange', { code: b.replaces?.code ?? '' })}</td>
+                <td className="whitespace-nowrap pt-2 text-right tabular-nums">−{f.baht(Math.min(b.creditAmount, b.totalAmount))}</td>
+              </tr>
+            )}
             <tr className="text-lg font-bold">
               <td className="pt-3">{t('booking.paid')}</td>
-              <td className="whitespace-nowrap pt-3 text-right tabular-nums">{f.baht(b.totalAmount)}</td>
+              <td className="whitespace-nowrap pt-3 text-right tabular-nums">{f.baht(b.amountDue)}</td>
             </tr>
           </tfoot>
         </table>

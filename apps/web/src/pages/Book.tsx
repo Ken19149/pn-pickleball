@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { addDays, bkkToday, daysBetween, localized, type BookingDto, type Cell } from '@pnpb/shared'
 import { ApiErr, api } from '../lib/api.ts'
-import { loadPicked, pickKey, savePicked, useAvailability, useBookingInfo, type Picked } from '../lib/booking.ts'
+import { loadPicked, pickKey, savePicked, useAvailability, useBooking, useBookingInfo, type Picked } from '../lib/booking.ts'
 import { errorKey } from '../lib/errors.ts'
 import { useFormat, useI18n } from '../lib/i18n.tsx'
 import { queryClient, useMe } from '../lib/queries.ts'
 import { Alert, Button, PageTitle, Spinner, cx } from '../components/ui.tsx'
-import { ArrowRight, Check, RefreshCw, Tag } from 'lucide-react'
+import { ArrowRight, CalendarClock, Check, RefreshCw, Tag, Ticket } from 'lucide-react'
+import { BackLink } from '../components/BackLink.tsx'
 
 /** Booking page: date strip → court × hour grid → sticky summary bar. */
 export function Book() {
@@ -17,14 +18,19 @@ export function Book() {
   const { data: me } = useMe()
   const { data: info, error: infoError } = useBookingInfo()
   const [params, setParams] = useSearchParams()
+  // ?change=<booking id>: pick new times for a paid booking. ?ticket=<id>: pay with a ticket.
+  const changeId = me ? params.get('change') : null
+  const ticketId = params.get('ticket')
+  const { data: changing } = useBooking(changeId ?? '', !!changeId)
   const today = info?.today ?? bkkToday()
   const date = params.get('date') && info && params.get('date')! >= today && params.get('date')! <= info.lastDate ? params.get('date')! : today
-  const { data: day, isLoading, error: dayError, refetch } = useAvailability(info ? date : null)
-  const [picked, setPicked] = useState<Picked[]>(loadPicked)
+  const { data: day, isLoading, error: dayError, refetch } = useAvailability(info ? date : null, changeId)
+  const [picked, setPicked] = useState<Picked[]>(() => loadPicked(changeId))
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const keep = (extra: Record<string, string>) => ({ ...(changeId ? { change: changeId } : {}), ...(ticketId ? { ticket: ticketId } : {}), ...extra })
 
-  useEffect(() => savePicked(picked), [picked])
+  useEffect(() => savePicked(picked, changeId), [picked, changeId])
 
   // Drop selections that are no longer free (taken by someone else, or the hour has passed).
   useEffect(() => {
@@ -43,6 +49,7 @@ export function Book() {
   const dates = useMemo(() => (info ? Array.from({ length: daysBetween(info.today, info.lastDate) + 1 }, (_, i) => addDays(info.today, i)) : []), [info])
   const pickedKeys = useMemo(() => new Set(picked.map(pickKey)), [picked])
   const total = picked.reduce((n, p) => n + p.price, 0)
+  const credit = changing?.totalAmount ?? 0
   const runningPromos = (info?.promotions ?? []).filter((p) => p.startDate <= date && p.endDate >= date)
   const stripRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -58,13 +65,16 @@ export function Book() {
 
   async function submit() {
     if (!me) {
-      navigate(`/login?next=${encodeURIComponent(`/book?date=${date}`)}`)
+      navigate(`/login?next=${encodeURIComponent(`/book?${new URLSearchParams(keep({ date }))}`)}`)
       return
     }
     setSubmitting(true)
     setError(null)
     try {
-      const b = await api<BookingDto>('/api/me/bookings', { method: 'POST', json: { slots: picked.map(({ courtId, date, minute }) => ({ courtId, date, minute })) } })
+      const slots = picked.map(({ courtId, date, minute }) => ({ courtId, date, minute }))
+      const b = await api<BookingDto>('/api/me/bookings', { method: 'POST', json: { slots, ...(changeId ? { replaces: changeId } : {}) } })
+      // Booking with a ticket: apply it straight away (the customer can still switch it off).
+      if (ticketId && !changeId) await api(`/api/me/bookings/${b.id}/use-ticket`, { method: 'POST', json: { ticketId } }).catch(() => {})
       setPicked([])
       await queryClient.invalidateQueries({ queryKey: ['availability'] })
       await queryClient.invalidateQueries({ queryKey: ['my-bookings'] })
@@ -81,10 +91,33 @@ export function Book() {
 
   if (infoError) return <Alert kind="error">{t(errorKey(infoError))}</Alert>
   if (!info) return <Loading />
+  if (changing && !changing.canChange) {
+    return (
+      <div className="flex flex-col gap-4">
+        <BackLink to={`/bookings/${changing.id}`}>{changing.code}</BackLink>
+        <Alert kind="warning">{t('change.notAllowed')}</Alert>
+      </div>
+    )
+  }
 
   return (
-    <div className={cx('flex flex-col gap-4', picked.length > 0 && 'pb-40')}>
-      <PageTitle>{t('book.title')}</PageTitle>
+    <div className={cx('flex flex-col gap-4', picked.length > 0 && 'pb-48')}>
+      {changing && <BackLink to={`/bookings/${changing.id}`}>{changing.code}</BackLink>}
+      <PageTitle sub={changing ? t('change.sub', { code: changing.code, amount: f.baht(changing.totalAmount) }) : undefined}>
+        {changing ? t('change.title') : t('book.title')}
+      </PageTitle>
+      {changing && (
+        <div className="flex items-start gap-3 rounded-2xl border-2 border-brand-200 bg-white px-4 py-3">
+          <CalendarClock className="mt-0.5 size-6 shrink-0 text-brand-700" aria-hidden />
+          <p className="text-gray-900">{t('change.howTo')}</p>
+        </div>
+      )}
+      {ticketId && !changing && (
+        <div className="flex items-start gap-3 rounded-2xl border-2 border-brand-200 bg-white px-4 py-3">
+          <Ticket className="mt-0.5 size-6 shrink-0 text-brand-700" aria-hidden />
+          <p className="text-gray-900">{t('tickets.bookHint')}</p>
+        </div>
+      )}
 
       {runningPromos.map((p) => (
         <div key={p.id} className="flex items-start gap-3 rounded-2xl border-2 border-lime-200 bg-lime-light px-4 py-3">
@@ -106,7 +139,7 @@ export function Book() {
               <button
                 key={d}
                 aria-current={active ? 'date' : undefined}
-                onClick={() => setParams({ date: d }, { replace: true })}
+                onClick={() => setParams(keep({ date: d }), { replace: true })}
                 className={cx(
                   'relative flex min-w-[4.5rem] shrink-0 flex-col items-center rounded-2xl border-2 px-2 py-2',
                   active ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-gray-900',
@@ -187,10 +220,16 @@ export function Book() {
               </span>
               <span className="font-display text-2xl font-bold text-brand-950">{t('book.total', { amount: f.baht(total) })}</span>
             </div>
+            {changing && (
+              <p className="text-right text-gray-900">
+                {t('change.credit', { amount: f.baht(credit) })} · <span className="font-semibold">{total > credit ? t('change.toPay', { amount: f.baht(total - credit) }) : t('change.nothingToPay')}</span>
+                {total < credit && <span className="block text-sm text-amber-800">{t('change.noRefund')}</span>}
+              </p>
+            )}
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => setPicked([])} className="shrink-0">{t('book.clear')}</Button>
               <Button variant="accent" full loading={submitting} onClick={() => void submit()} className="font-display text-lg">
-                {me ? t('book.continue') : t('book.loginToBook')} <ArrowRight className="size-5 shrink-0" aria-hidden />
+                {!me ? t('book.loginToBook') : changing ? t('change.continue') : t('book.continue')} <ArrowRight className="size-5 shrink-0" aria-hidden />
               </Button>
             </div>
           </div>
@@ -210,9 +249,13 @@ function SlotButton({ cell, selected, label, onClick }: { cell: Cell; selected: 
       <button
         onClick={onClick}
         aria-pressed={selected}
-        aria-label={`${label} ${f.baht(cell.price)}`}
-        className={cx(base, selected ? 'border-lime-600 bg-lime text-brand-950 shadow-inner' : 'border-brand-300 bg-white text-brand-900 hover:bg-brand-50')}
+        aria-label={`${label} ${f.baht(cell.price)}${cell.mine ? ` (${t('change.current')})` : ''}`}
+        className={cx(
+          base,
+          selected ? 'border-lime-600 bg-lime text-brand-950 shadow-inner' : cell.mine ? 'border-dashed border-brand-700 bg-brand-50 text-brand-900' : 'border-brand-300 bg-white text-brand-900 hover:bg-brand-50',
+        )}
       >
+        {cell.mine && !selected && <span className="text-xs font-semibold text-brand-700">{t('change.current')}</span>}
         <span className="flex items-center gap-1 font-display text-lg font-bold">{selected && <Check className="size-4" strokeWidth={3} aria-hidden />}{cell.price.toLocaleString(f.tag)}</span>
         {promo && <span className={cx('text-xs line-through', selected ? 'text-brand-950/70' : 'text-gray-600')}>{cell.basePrice!.toLocaleString(f.tag)}</span>}
       </button>

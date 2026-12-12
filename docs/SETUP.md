@@ -130,6 +130,28 @@ test QR with a "Test payment" button; production refuses to take bookings to pay
 4. Press **Test connection**: it shows TEST/LIVE mode and whether PromptPay is active.
 5. Test mode: the QR opens Stripe's test page when scanned with the phone camera;
    approve it there and the booking page turns to "Confirmed" by itself.
+   Banking apps (K PLUS etc.) cannot read a test QR: that is expected.
+6. Ignore Stripe's "Setup guide" items *Choose how to accept payments*, *Create a
+   product* and *Set up invoices*: this system creates the payments itself. Only
+   **Verify your account** matters (needed for live mode).
+
+**Real-money test (before go-live)**, on staging with a 10 THB price:
+1. The account owner (Panupun) completes **Verify your account**: business details,
+   his Thai ID and the Thai bank account for payouts. Live mode works only after this.
+2. Switch the dashboard to **live mode** → Settings → Payment methods → PromptPay on.
+3. Live mode → Developers → API keys → reveal the **secret key** (`sk_live_…`).
+   Live mode → Webhooks → Add destination, same 3 events, URL of **staging**:
+   `https://api-staging.pnpickleballclub.com/api/webhooks/stripe` → copy its `whsec_…`.
+4. Staging → Integrations: paste the live secret key and the live `whsec_…` →
+   **Test connection** must say `LIVE mode · … · TH · PromptPay: active`.
+5. Staging → Prices → add a promotion "Payment test": fixed price **10 THB**/hour, one
+   court, one day (Stripe's smallest THB charge is 10 THB).
+6. Book that hour on staging, scan the QR with **K PLUS** (or any Thai bank app) and pay.
+   The booking turns "Confirmed", the LINE message arrives, the receipt opens, and the
+   payment shows in Stripe (live). The money reaches the bank on Stripe's payout schedule.
+7. Afterwards: delete the promotion, put the **test** key + test `whsec_…` back on staging,
+   and in Stripe live mode change the webhook URL to production
+   (`https://api.pnpickleballclub.com/api/webhooks/stripe`) for go-live.
 
 **LINE messages** (Official Account)
 1. LINE Developers → the **Messaging API** channel → Messaging API tab →

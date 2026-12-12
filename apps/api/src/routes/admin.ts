@@ -159,7 +159,7 @@ export const adminRoutes = new Hono<AppEnv>()
     guardTarget(actor, target)
     if (target.role !== 'customer' || target.isOwner) throw new ApiError(409, 'NOT_CUSTOMER')
     await prisma.$transaction(async (tx) => {
-      if (await tx.booking.count({ where: { userId: target.id, paidAt: { not: null } } })) throw new ApiError(409, 'HAS_PAID_BOOKINGS')
+      if ((await tx.booking.count({ where: { userId: target.id, paidAt: { not: null } } })) || (await tx.ticket.count({ where: { ownerId: target.id } }))) throw new ApiError(409, 'HAS_PAID_BOOKINGS')
       await tx.booking.deleteMany({ where: { userId: target.id } })
       await tx.user.delete({ where: { id: target.id } })
     })

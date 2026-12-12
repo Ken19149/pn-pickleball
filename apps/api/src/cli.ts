@@ -80,6 +80,7 @@ async function main(argv: string[]) {
       const user = await findUser(args[0] ?? '')
       if (user.role !== 'customer' || user.isOwner) throw new Error(`only customer accounts can be deleted (${show(user)}); use set-role first`)
       if (await prisma.booking.count({ where: { userId: user.id, paidAt: { not: null } } })) throw new Error('this account has paid bookings; deactivate it instead')
+      if (await prisma.ticket.count({ where: { ownerId: user.id } })) throw new Error('this account has tickets; deactivate it instead')
       const providers = (await prisma.account.findMany({ where: { userId: user.id }, select: { providerId: true } })).map((a) => a.providerId)
       await prisma.$transaction([prisma.booking.deleteMany({ where: { userId: user.id } }), prisma.user.delete({ where: { id: user.id } })])
       await audit({ actorId: null, action: 'cli.delete-user', entity: 'user', entityId: user.id, before: { shortId: user.shortId, name: user.name, email: user.email, providers } })

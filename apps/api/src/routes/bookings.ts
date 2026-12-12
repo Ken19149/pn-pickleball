@@ -4,9 +4,10 @@ import { isYmd } from '@pnpb/shared'
 import { prisma } from '../db.ts'
 import { env } from '../env.ts'
 import { audit } from '../lib/audit.ts'
-import { bookingDto, bookingInclude, createHold, expireHolds, getRules } from '../lib/booking.ts'
+import { bookingDto, bookingInclude, createHold, dayAvailability, expireHolds, getRules } from '../lib/booking.ts'
 import { ApiError, readBody } from '../lib/errors.ts'
-import { cancelPayment, markPaid, refreshIfDue, startPayment } from '../lib/payments.ts'
+import { cancelPayment, confirmWithoutPayment, markPaid, refreshIfDue, startPayment } from '../lib/payments.ts'
+import { applyTicket, convertToTicket } from '../lib/tickets.ts'
 import { requestInfo } from '../lib/request-info.ts'
 import { currentUser, requirePermission, requireUser, type AppEnv } from '../middleware.ts'
 
@@ -21,6 +22,8 @@ const slots = z.object({
     )
     .min(1)
     .max(300),
+  /** Change of date/time: the booking being replaced */
+  replaces: z.string().min(1).max(40).optional(),
 })
 
 async function ownBooking(userId: string, id: string) {
@@ -70,10 +73,42 @@ export const bookingRoutes = new Hono<AppEnv>()
   /** Hold the selected hours for a few minutes while the customer pays. */
   .post('/', async (c) => {
     const user = currentUser(c)
-    const { slots: selection } = await readBody(c, slots)
-    const b = await createHold(user.id, selection)
+    const { slots: selection, replaces } = await readBody(c, slots)
+    const b = await createHold(user.id, selection, { replacesId: replaces })
     const full = await prisma.booking.findUniqueOrThrow({ where: { id: b.id }, include: bookingInclude })
     return c.json(await bookingDto(full), 201)
+  })
+
+  /** Grid for changing this booking: its own hours show as free (marked `mine`). */
+  .get('/:id/availability', async (c) => {
+    const user = currentUser(c)
+    const b = await ownBooking(user.id, c.req.param('id'))
+    const date = c.req.query('date')
+    if (!isYmd(date)) throw new ApiError(400, 'VALIDATION')
+    const { bookings: _omit, ...day } = await dayAvailability(date, { exceptBookingId: b.id })
+    return c.json(day)
+  })
+
+  /** Confirm a held booking that needs no payment (change to an equal/cheaper time, or a ticket covers it). */
+  .post('/:id/confirm', async (c) => {
+    const user = currentUser(c)
+    await confirmWithoutPayment(c.req.param('id'), user.id)
+    return c.json(await bookingDto(await ownBooking(user.id, c.req.param('id'))))
+  })
+
+  /** Use one of my tickets for this held booking (null = stop using it). */
+  .post('/:id/use-ticket', async (c) => {
+    const user = currentUser(c)
+    const { ticketId } = await readBody(c, z.object({ ticketId: z.string().min(1).max(40).nullable() }))
+    await applyTicket(c.req.param('id'), user.id, ticketId)
+    return c.json(await bookingDto(await ownBooking(user.id, c.req.param('id'))))
+  })
+
+  /** Turn this paid booking into a ticket ("play later"); the courts become free. */
+  .post('/:id/ticket', async (c) => {
+    const user = currentUser(c)
+    await convertToTicket(c.req.param('id'), user.id)
+    return c.json(await bookingDto(await ownBooking(user.id, c.req.param('id'))))
   })
 
   /** Release an unpaid hold. Paid bookings cannot be cancelled (SPEC §6: no refunds). */

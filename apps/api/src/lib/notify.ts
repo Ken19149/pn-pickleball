@@ -25,8 +25,14 @@ import { SendError, pushLine } from './line.ts'
 import { renderMail, sendMail } from './mail.ts'
 import { getSetting } from './settings.ts'
 
-export type NotifyEvent = 'booking.confirmed' | 'booking.reminder'
-const SETTING_NAME: Record<NotifyEvent, string> = { 'booking.confirmed': 'confirmed', 'booking.reminder': 'reminder' }
+export type NotifyEvent = 'booking.confirmed' | 'booking.changed' | 'booking.reminder'
+/** Which on/off setting covers each event (a change uses the confirmation switches). */
+const SETTING_NAME: Record<NotifyEvent, string> = { 'booking.confirmed': 'confirmed', 'booking.changed': 'confirmed', 'booking.reminder': 'reminder' }
+const TITLE: Record<NotifyEvent, [TextKey, TextKey]> = {
+  'booking.confirmed': ['msg.confirmed.title', 'msg.confirmed.body'],
+  'booking.changed': ['msg.changed.title', 'msg.changed.body'],
+  'booking.reminder': ['msg.reminder.title', 'msg.reminder.body'],
+}
 const on = async (key: string) => (await getSetting(key)) !== 'false'
 
 const withDetails = { user: { include: { accounts: { select: { providerId: true, accountId: true } } } }, items: { where: { active: true }, include: { court: true } } } as const
@@ -41,7 +47,7 @@ export async function queueBookingNotification(bookingId: string, event: NotifyE
   if (!b) return
   const channels: ('line' | 'email')[] = []
   if (lineIdOf(b.user) && (await on(`notify.${SETTING_NAME[event]}.line`))) channels.push('line')
-  if (event === 'booking.confirmed' && !isPlaceholderEmail(b.user.email) && (await on('notify.confirmed.email'))) channels.push('email')
+  if (event !== 'booking.reminder' && !isPlaceholderEmail(b.user.email) && (await on('notify.confirmed.email'))) channels.push('email')
   if (!channels.length) return
   await prisma.notification.createMany({ data: channels.map((channel) => ({ userId: b.userId, bookingId, event, channel })), skipDuplicates: true })
 }
@@ -117,9 +123,9 @@ async function deliver(n: Notification): Promise<string | null> {
     to: b.user.email,
     ...renderMail({
       locale,
-      subjectKey: 'email.confirmed.subject',
+      subjectKey: event === 'booking.changed' ? 'email.changed.subject' : 'email.confirmed.subject',
       subjectVars: { code: b.code },
-      paragraphs: [{ key: 'email.hello', vars: { name: b.user.name } }, { key: 'msg.confirmed.body' }],
+      paragraphs: [{ key: 'email.hello', vars: { name: b.user.name } }, { key: TITLE[event][1] }],
       lines: [`${d.t('booking.code')}: ${b.code}`, ...d.items, `${d.t('booking.paid')}: ${d.total}`, ...(d.receipt ? [`${d.t('receipt.no')}: ${d.receipt}`] : [])],
       button: { key: 'msg.viewBooking', url: `${env.PUBLIC_WEB_URL}/bookings/${b.id}` },
     }),
@@ -156,8 +162,8 @@ async function bookingFlex(b: FullBooking, locale: Locale, event: NotifyEvent) {
   const d = details(b, locale)
   const liffId = await getSetting('line.liffId')
   const url = liffId ? `https://liff.line.me/${liffId}/bookings/${b.id}` : `${env.PUBLIC_WEB_URL}/bookings/${b.id}`
-  const title = d.t(event === 'booking.confirmed' ? 'msg.confirmed.title' : 'msg.reminder.title')
-  const body = d.t(event === 'booking.confirmed' ? 'msg.confirmed.body' : 'msg.reminder.body')
+  const title = d.t(TITLE[event][0])
+  const body = d.t(TITLE[event][1])
   const txt = (s: string, extra: Record<string, unknown> = {}) => ({ type: 'text', text: s, wrap: true, size: 'sm', color: '#1f2937', ...extra })
   return {
     type: 'flex',
@@ -213,7 +219,7 @@ export async function notifyStaffOrphanedPayment(bookingId: string) {
         locale: s.locale,
         subjectKey: 'email.orphan.subject',
         paragraphs: [
-          { key: 'email.orphan.body', vars: { code: b.code, name: b.user.name, member: formatShortId(b.user.shortId), phone: b.user.phone ?? '—', amount: String(b.totalAmount) } },
+          { key: 'email.orphan.body', vars: { code: b.code, name: b.user.name, member: formatShortId(b.user.shortId), phone: b.user.phone ?? '—', amount: String(b.amountDue) } },
         ],
         button: { key: 'email.orphan.button', url: `${env.PUBLIC_WEB_URL}/admin/users/${b.userId}` },
       }),

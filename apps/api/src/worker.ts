@@ -7,6 +7,7 @@ import { createBackup, pruneBackups } from './backup.ts'
 import { expireHolds } from './lib/booking.ts'
 import { processNotifications, queueReminders } from './lib/notify.ts'
 import { expireHoldsWithPayments } from './lib/payments.ts'
+import { expireTickets } from './lib/tickets.ts'
 import { prisma } from './db.ts'
 import { env } from './env.ts'
 
@@ -70,6 +71,10 @@ const timers = [
     if (n) console.log(`worker: queued ${n} reminder(s)`)
   }),
   every(10_000, 'notifications', () => processNotifications()),
+  every(15 * 60_000, 'tickets', async () => {
+    const n = await expireTickets()
+    if (n) console.log(`worker: ${n} ticket(s) expired`)
+  }),
 ]
 
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {

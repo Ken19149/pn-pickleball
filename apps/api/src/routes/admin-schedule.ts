@@ -208,6 +208,10 @@ export const scheduleRoutes = new Hono<AppEnv>()
         holdMinutes: z.number().int().min(3).max(60),
         maxHoursPerBooking: z.number().int().min(0).max(24 * 7),
         changeHoursBefore: z.number().int().min(0).max(24 * 14),
+        maxChanges: z.number().int().min(0).max(10),
+        ticketsEnabled: z.boolean(),
+        ticketHoursBefore: z.number().int().min(0).max(24 * 14),
+        ticketValidDays: z.number().int().min(0).max(3650),
       }),
     )
     const before = await getRules()
