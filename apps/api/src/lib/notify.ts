@@ -167,9 +167,9 @@ async function bookingFlex(b: FullBooking, locale: Locale, event: NotifyEvent) {
       header: {
         type: 'box',
         layout: 'vertical',
-        backgroundColor: '#0a2a7d',
+        backgroundColor: '#071e64',
         paddingAll: '16px',
-        contents: [txt('PN Pickleball Club', { color: '#8bd12a', weight: 'bold', size: 'xs' }), txt(title, { color: '#ffffff', weight: 'bold', size: 'lg' })],
+        contents: [txt('PN Pickleball Club', { color: '#70ea58', weight: 'bold', size: 'xs' }), txt(title, { color: '#ffffff', weight: 'bold', size: 'lg' })],
       },
       body: {
         type: 'box',
@@ -177,7 +177,7 @@ async function bookingFlex(b: FullBooking, locale: Locale, event: NotifyEvent) {
         spacing: 'md',
         contents: [
           txt(d.t('booking.code'), { color: '#4b5563', size: 'xs' }),
-          txt(b.code, { size: 'xxl', weight: 'bold', color: '#0a2a7d' }),
+          txt(b.code, { size: 'xxl', weight: 'bold', color: '#071e64' }),
           { type: 'separator' },
           ...d.items.map((s) => txt(s)),
           { type: 'separator' },
@@ -192,7 +192,7 @@ async function bookingFlex(b: FullBooking, locale: Locale, event: NotifyEvent) {
       footer: {
         type: 'box',
         layout: 'vertical',
-        contents: [{ type: 'button', style: 'primary', color: '#1347c4', action: { type: 'uri', label: d.t('msg.viewBooking').slice(0, 40), uri: url } }],
+        contents: [{ type: 'button', style: 'primary', color: '#1255bd', action: { type: 'uri', label: d.t('msg.viewBooking').slice(0, 40), uri: url } }],
       },
     },
   }

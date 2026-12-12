@@ -48,12 +48,12 @@ export function renderMail(opts: {
   const footer = t(opts.footerKey ?? 'email.footer')
   const html = `<!doctype html><html><body style="margin:0;background:#eef4ff;font-family:system-ui,-apple-system,'Noto Sans Thai',sans-serif">
 <div style="max-width:520px;margin:0 auto;padding:24px 16px">
-<div style="background:#0a2a7d;color:#fff;border-radius:12px 12px 0 0;padding:16px 20px;font-size:18px;font-weight:700;border-bottom:4px solid #8bd12a">PN Pickleball Club</div>
+<div style="background:#071e64;color:#fff;border-radius:12px 12px 0 0;padding:16px 20px;font-size:18px;font-weight:700;border-bottom:4px solid #70ea58">PN Pickleball Club</div>
 <div style="background:#fff;border-radius:0 0 12px 12px;padding:20px;color:#1a1a1a;font-size:16px;line-height:1.6">
 <h1 style="font-size:20px;margin:0 0 12px">${esc(subject)}</h1>
 ${paras.map((p) => `<p style="margin:0 0 12px">${esc(p)}</p>`).join('\n')}
 ${lines.length ? `<div style="background:#eef4ff;border-radius:8px;padding:12px 16px;margin:16px 0">${lines.map((l) => `<div style="margin:2px 0">${esc(l)}</div>`).join('')}</div>` : ''}
-${opts.button ? `<p style="margin:20px 0"><a href="${esc(opts.button.url)}" style="display:inline-block;background:#1347c4;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:700">${esc(t(opts.button.key))}</a></p><p style="font-size:13px;color:#555;word-break:break-all">${esc(opts.button.url)}</p>` : ''}
+${opts.button ? `<p style="margin:20px 0"><a href="${esc(opts.button.url)}" style="display:inline-block;background:#1255bd;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:700">${esc(t(opts.button.key))}</a></p><p style="font-size:13px;color:#555;word-break:break-all">${esc(opts.button.url)}</p>` : ''}
 <p style="font-size:13px;color:#666;margin-top:20px">${esc(footer)}</p>
 </div></div></body></html>`
   const textBody = [subject, '', ...paras, ...(lines.length ? ['', ...lines] : []), ...(opts.button ? ['', `${t(opts.button.key)}: ${opts.button.url}`] : []), '', footer].join('\n')
