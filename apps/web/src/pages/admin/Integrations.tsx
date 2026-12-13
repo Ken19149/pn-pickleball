@@ -130,6 +130,8 @@ export function Integrations() {
   const { t } = useI18n()
   const { data } = useQuery({ queryKey: ['admin', 'integrations'], queryFn: () => api<Row[]>('/api/admin/integrations') })
   if (!data) return null
+  // Rich menu "Book a court": a LIFF link with a path opens the booking page already signed in.
+  const liffId = data.find((r) => r.key === 'line.liffId')?.value?.trim()
   const group = (g: IntegrationGroup) => data.filter((r) => r.group === g).map((r) => <SettingRow key={r.key} row={r} />)
   return (
     <div className="flex flex-col gap-5">
@@ -139,6 +141,7 @@ export function Integrations() {
           <p className="mb-2 font-medium">{t('settings.line.paste')}</p>
           <Copy label="Callback URL (LINE Login → Callback URL)" value={`${API_URL}/api/auth/callback/line`} />
           <Copy label="LIFF Endpoint URL" value={WEB_URL} />
+          {liffId && <Copy label={t('settings.line.richMenuBook')} value={`https://liff.line.me/${liffId}/book`} />}
         </div>
         {group('line')}
         <LineMismatch rows={data} />

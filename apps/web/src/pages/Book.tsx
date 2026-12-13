@@ -50,6 +50,8 @@ export function Book() {
   const pickedKeys = useMemo(() => new Set(picked.map(pickKey)), [picked])
   const total = picked.reduce((n, p) => n + p.price, 0)
   const credit = changing?.totalAmount ?? 0
+  // Today: hours that have already passed are left out, so the grid starts at the next hour.
+  const slots = day ? (day.date === today ? day.slots.filter((r) => r.cells.some((c) => c.state !== 'past')) : day.slots) : []
   const runningPromos = (info?.promotions ?? []).filter((p) => p.startDate <= date && p.endDate >= date)
   const stripRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -101,11 +103,14 @@ export function Book() {
   }
 
   return (
-    <div className={cx('flex flex-col gap-4', picked.length > 0 && 'pb-48')}>
+    <div className={cx('flex flex-col gap-3', picked.length > 0 && 'pb-48')}>
       {changing && <BackLink to={`/bookings/${changing.id}`}>{changing.code}</BackLink>}
-      <PageTitle sub={changing ? t('change.sub', { code: changing.code, amount: f.baht(changing.totalAmount) }) : undefined}>
-        {changing ? t('change.title') : t('book.title')}
-      </PageTitle>
+      {/* The header already says where we are; a plain booking goes straight to the days and the grid. */}
+      {changing ? (
+        <PageTitle sub={t('change.sub', { code: changing.code, amount: f.baht(changing.totalAmount) })}>{t('change.title')}</PageTitle>
+      ) : (
+        <h1 className="sr-only">{t('book.title')}</h1>
+      )}
       {changing && (
         <div className="flex items-start gap-3 rounded-2xl border-2 border-brand-200 bg-white px-4 py-3">
           <CalendarClock className="mt-0.5 size-6 shrink-0 text-brand-700" aria-hidden />
@@ -120,18 +125,18 @@ export function Book() {
       )}
 
       {runningPromos.map((p) => (
-        <div key={p.id} className="flex items-start gap-3 rounded-2xl border-2 border-lime-200 bg-lime-light px-4 py-3">
-          <Tag className="mt-1 size-6 shrink-0 text-lime-dark" aria-hidden />
-          <div>
-            <div className="font-display text-lg font-bold text-brand-950">{localized(p.name, locale)}</div>
-            {p.description && <div className="text-gray-900">{localized(p.description, locale)}</div>}
-          </div>
+        <div key={p.id} className="flex items-start gap-2 rounded-xl border-2 border-lime-200 bg-lime-light px-3 py-2 text-sm text-gray-900">
+          <Tag className="mt-0.5 size-5 shrink-0 text-lime-dark" aria-hidden />
+          <p>
+            <span className="font-display font-bold text-brand-950">{localized(p.name, locale)}</span>
+            {p.description && <> · {localized(p.description, locale)}</>}
+          </p>
         </div>
       ))}
 
       <section aria-labelledby="pick-date">
-        <h2 id="pick-date" className="mb-2 text-lg font-bold text-brand-950">{t('book.pickDate')}</h2>
-        <div ref={stripRef} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
+        <h2 id="pick-date" className="sr-only">{t('book.pickDate')}</h2>
+        <div ref={stripRef} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1">
           {dates.map((d) => {
             const has = picked.some((p) => p.date === d)
             const active = d === date
@@ -141,13 +146,18 @@ export function Book() {
                 aria-current={active ? 'date' : undefined}
                 onClick={() => setParams(keep({ date: d }), { replace: true })}
                 className={cx(
-                  'relative flex min-w-[4.5rem] shrink-0 flex-col items-center rounded-2xl border-2 px-2 py-2',
+                  // Same width for every day (in rem, so it grows with the phone's text size); "Today" replaces the month.
+                  'relative flex w-[3.75rem] shrink-0 flex-col items-center rounded-2xl border-2 py-1.5 leading-tight',
                   active ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-gray-900',
                 )}
               >
-                <span className="text-sm">{d === info.today ? t('book.today') : d === addDays(info.today, 1) ? t('book.tomorrow') : f.date(d, { weekday: 'short' })}</span>
-                <span className="font-display text-2xl font-bold leading-tight">{f.date(d, { day: 'numeric' })}</span>
-                <span className="text-sm">{f.date(d, { month: 'short' })}</span>
+                <span className="text-sm">{f.date(d, { weekday: 'short' })}</span>
+                <span className="font-display text-2xl font-bold">{f.date(d, { day: 'numeric' })}</span>
+                {d === info.today ? (
+                  <span className={cx('text-xs font-bold', active ? 'text-lime' : 'text-brand-700')}>{t('book.today')}</span>
+                ) : (
+                  <span className="text-xs">{f.date(d, { month: 'short' })}</span>
+                )}
                 {has && <span className="absolute right-1.5 top-1.5 size-3 rounded-full border-2 border-white bg-lime" aria-hidden />}
               </button>
             )
@@ -156,15 +166,16 @@ export function Book() {
       </section>
 
       <section aria-labelledby="pick-slots">
-        <h2 id="pick-slots" className="text-lg font-bold text-brand-950">{t('book.pickSlots')}</h2>
-        <p className="mb-2 text-gray-800">{t('book.pickSlotsHint')}</p>
-        <Legend />
+        <h2 id="pick-slots" className="sr-only">{t('book.pickSlots')}</h2>
+        <p className="mb-1.5 text-sm text-gray-800">{t('book.pickSlotsHint')}</p>
         {dayError ? (
           <Alert kind="error">{t(errorKey(dayError))}</Alert>
         ) : isLoading || !day ? (
           <Loading />
         ) : !day.open || !day.slots.length ? (
           <Alert kind="warning">{t('book.closedDay')}</Alert>
+        ) : !slots.length ? (
+          <Alert kind="info">{t('book.noMoreToday')}</Alert>
         ) : (
           <div className="-mx-4 overflow-x-auto overscroll-x-contain">
             {/* Cells are padded instead of border-spaced so the frozen time column has no gaps for the scrolled courts to show through. */}
@@ -189,7 +200,7 @@ export function Book() {
                 </tr>
               </thead>
               <tbody>
-                {day.slots.map((row) => (
+                {slots.map((row) => (
                   <tr key={row.minute}>
                     <th scope="row" className={cx(timeCol, 'font-display font-semibold text-brand-950')}>
                       {f.time(row.minute)}
@@ -211,7 +222,8 @@ export function Book() {
             </table>
           </div>
         )}
-        <p className="mt-3 text-sm text-gray-800">{t('book.priceInfo')} · {t('book.policy')}</p>
+        <Legend />
+        <p className="mt-2 text-sm text-gray-800">{t('book.priceInfo')} · {t('book.policy')}</p>
       </section>
 
       {error && (
@@ -293,7 +305,7 @@ function Legend() {
     </span>
   )
   return (
-    <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-900">
+    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-900">
       {item('border-brand-300 bg-white', t('book.legend.free'))}
       {item('border-lime-600 bg-lime', t('book.legend.selected'))}
       {item('stripes border-gray-300 bg-gray-200', t('book.legend.booked'))}

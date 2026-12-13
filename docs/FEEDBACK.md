@@ -46,3 +46,11 @@ bottom of the current round; mark items `(done)` when shipped.
 | 5 | My bookings hard to read | ✅ cards lead with a date tile, time and court chips; "Tomorrow / In 6 days / Playing now"; status top right; ref + price at the bottom; past bookings greyed |
 | 6 | Two bookings at the same time on different courts: combine them? | ✅ kept as separate bookings (each has its own payment, receipt, change/ticket rights) but My bookings shows one card per day with each booking as a row |
 | 7 | Receipt broken with large text | ✅ phones: title on top, label/value rows that wrap under the label, items as two-line rows; wide screens unchanged |
+
+## Round 5 (2026-12-14): booking page compared with SPIN
+
+| # | Feedback | Done |
+|---|---|---|
+| 1 | Rich menu "Book a court" opens the home page | ✅ link the tile to `https://liff.line.me/<LIFF ID>/book` (copy it from Admin → Integrations → LINE); opens the booking page already signed in |
+| 2 | Booking page wastes space; the grid is far below the fold | ✅ no page title or numbered steps (kept for screen readers), one-line promotion, legend moved under the grid, past hours hidden today; grid starts ~380 px down on a normal phone (was ~800) |
+| 3 | Day tiles not the same width ("Tomorrow" wider) | ✅ every tile 3.75rem: weekday, date, month ("Today" in place of the month) |
