@@ -29,7 +29,7 @@ export function Home() {
       <section className="overflow-hidden rounded-3xl border-4 border-white bg-brand-900 shadow-lg">
         <picture>
           <source media="(min-width: 640px)" srcSet="/brand/banner-1600.webp" />
-          <img src="/brand/banner-800.webp" alt={t('app.name')} width={800} height={408} className="block h-auto w-full" />
+          <img src="/brand/banner-800.webp" alt={t('home.bannerAlt')} width={800} height={408} className="block h-auto w-full" />
         </picture>
       </section>
       <div className="text-center">

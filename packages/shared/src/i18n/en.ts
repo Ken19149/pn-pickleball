@@ -455,4 +455,5 @@ export const en: Partial<Record<keyof typeof th, string>> = {
   "bookings.ref": "Ref. {code}",
   "book.noMoreToday": "No more times today. Pick another day above.",
   "settings.line.richMenuBook": "Rich menu “Book a court” link (opens the booking page directly)",
+  "home.bannerAlt": "Welcome to PN Pickleball Club. 07:00–17:00: 350 THB per hour. 17:00–22:00: 400 THB per hour.",
 }

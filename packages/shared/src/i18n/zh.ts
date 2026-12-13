@@ -455,4 +455,5 @@ export const zh: Partial<Record<keyof typeof th, string>> = {
   "bookings.ref": "编号 {code}",
   "book.noMoreToday": "今天已无可预订时段，请在上方选择其他日期。",
   "settings.line.richMenuBook": "富菜单“预订球场”链接（直接打开预订页面）",
+  "home.bannerAlt": "欢迎来到 PN Pickleball Club。07:00–17:00：每小时 350 泰铢；17:00–22:00：每小时 400 泰铢。",
 }

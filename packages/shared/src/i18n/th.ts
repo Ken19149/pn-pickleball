@@ -454,4 +454,5 @@ export const th = {
   "bookings.ref": "เลขที่ {code}",
   "book.noMoreToday": "วันนี้ไม่มีเวลาว่างเหลือแล้ว เลือกวันอื่นได้เลย",
   "settings.line.richMenuBook": "ลิงก์ปุ่ม “จองสนาม” ในริชเมนู (เปิดหน้าจองทันที)",
+  "home.bannerAlt": "ยินดีต้อนรับสู่ PN Pickleball Club เวลา 07:00–17:00 ชั่วโมงละ 350 บาท เวลา 17:00–22:00 ชั่วโมงละ 400 บาท",
 } as const
