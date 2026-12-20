@@ -125,7 +125,7 @@ async function providerOf(p: Payment): Promise<Provider | null> {
 export async function startPayment(bookingId: string, userId: string) {
   const now = new Date()
   const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { user: true, payments: { where: { status: 'pending' } } } })
-  if (!booking || booking.userId !== userId) throw new ApiError(404, 'NOT_FOUND')
+  if (!booking?.user || booking.userId !== userId) throw new ApiError(404, 'NOT_FOUND')
   if (booking.status === 'expired' || (booking.status === 'held' && booking.holdExpiresAt && booking.holdExpiresAt <= now)) throw new ApiError(409, 'HOLD_EXPIRED')
   if (booking.status !== 'held') throw new ApiError(409, 'INVALID_STATE')
   if (booking.amountDue <= 0) throw new ApiError(409, 'NOTHING_TO_PAY')
@@ -232,6 +232,7 @@ async function finalizeTx(tx: Tx, bookingId: string, o: { method: string; paid: 
   }
   if (b.ticket && b.ticketHours > 0) {
     const t = b.ticket
+    if (!b.userId) throw new Abort('walk-ins cannot use tickets')
     if (t.expiresAt && t.expiresAt <= o.now) throw new Abort('ticket expired')
     const used = b.ticketHours === t.remainingHours ? t.remainingValue : Math.round((t.remainingValue * b.ticketHours) / t.remainingHours)
     const left = t.remainingHours - b.ticketHours

@@ -235,8 +235,11 @@ model Booking {
   id            String    @id @default(cuid())
   /// Short code shown to customers, e.g. BK-7K3Q9
   code          String    @unique
-  userId        String
-  user          User      @relation("bookingUser", fields: [userId], references: [id])
+  /// Null only for walk-ins (no account); see guestName / guestPhone
+  userId        String?
+  user          User?     @relation("bookingUser", fields: [userId], references: [id])
+  guestName     String?
+  guestPhone    String?
   createdById   String?
   /// online | walkin | staff
   source        String    @default("online")
@@ -326,6 +329,10 @@ model BookingItem {
   /// Per-hour breakdown: [{ start, price, basePrice, promotionId }]
   breakdown Json
   active    Boolean  @default(true)
+  /// here | no_show, marked by staff on the day (per item: a booking can span several days)
+  attendance     String?
+  attendanceAt   DateTime?
+  attendanceById String?
 
   @@index([courtId, startsAt])
   @@index([bookingId])

@@ -136,8 +136,9 @@ test QR with a "Test payment" button; production refuses to take bookings to pay
    **Verify your account** matters (needed for live mode).
 
 **Real-money test (before go-live)**, on staging with a 10 THB price:
-1. The account owner (Panupun) completes **Verify your account**: business details,
-   his Thai ID and the Thai bank account for payouts. Live mode works only after this.
+1. The account owner (Ken, decided 2026-12-20) completes **Verify your account**: business
+   details, Thai ID and a Thai bank account in the same name for payouts. Live mode works
+   only after this.
 2. Switch the dashboard to **live mode** → Settings → Payment methods → PromptPay on.
 3. Live mode → Developers → API keys → reveal the **secret key** (`sk_live_…`).
    Live mode → Webhooks → Add destination, same 3 events, URL of **staging**:

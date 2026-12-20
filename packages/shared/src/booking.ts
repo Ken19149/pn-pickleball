@@ -87,6 +87,34 @@ export type BookingInfo = {
 /** One selected hour on the grid. */
 export type SlotSelection = { courtId: number; date: Ymd; minute: number }
 
+/** Staff day view: one court-time that is booked. */
+export type Attendance = 'here' | 'no_show'
+export type StaffDayBooking = {
+  itemId: string
+  bookingId: string
+  code: string
+  status: string
+  source: string
+  courtId: number
+  startMinute: number
+  endMinute: number
+  /** Whole booking (may include other courts or days) */
+  total: number
+  paymentMethod: string | null
+  receiptNo: string | null
+  note: string | null
+  attendance: Attendance | null
+  /** name is null for a walk-in who gave none; shortId is null for every walk-in */
+  customer: { name: string | null; phone: string | null; shortId: string | null }
+  /** A walk-in recorded by mistake can still be undone by the person looking */
+  canVoid: boolean
+}
+/** Money taken at the counter on that day (walk-ins, not cancelled). */
+export type CounterTotals = { cash: number; transfer: number; count: number }
+export type StaffDay = DayAvailability & { bookings: StaffDayBooking[]; counter: CounterTotals }
+export const WALKIN_METHODS = ['cash', 'transfer'] as const
+export type WalkinMethod = (typeof WALKIN_METHODS)[number]
+
 export type BookingStatus = 'held' | 'confirmed' | 'cancelled' | 'expired' | 'completed' | 'no_show' | 'changed' | 'ticket'
 export type BookingItemDto = {
   id: string

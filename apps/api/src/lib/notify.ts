@@ -36,14 +36,20 @@ const TITLE: Record<NotifyEvent, [TextKey, TextKey]> = {
 const on = async (key: string) => (await getSetting(key)) !== 'false'
 
 const withDetails = { user: { include: { accounts: { select: { providerId: true, accountId: true } } } }, items: { where: { active: true }, include: { court: true } } } as const
-type FullBooking = Booking & { user: User & { accounts: { providerId: string; accountId: string }[] }; items: (BookingItem & { court: Court })[] }
+type FullBooking = Booking & { userId: string } & { user: User & { accounts: { providerId: string; accountId: string }[] }; items: (BookingItem & { court: Court })[] }
+
+/** Null when the booking is gone or is a walk-in: without an account there is nobody to message. */
+async function loadBooking(id: string): Promise<FullBooking | null> {
+  const b = await prisma.booking.findUnique({ where: { id }, include: withDetails })
+  return b?.user && b.userId ? { ...b, user: b.user, userId: b.userId } : null
+}
 
 const lineIdOf = (u: FullBooking['user']) => u.accounts.find((a) => a.providerId === 'line')?.accountId ?? null
 
 // ------------------------------------------------------------------ queue
 
 export async function queueBookingNotification(bookingId: string, event: NotifyEvent) {
-  const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: withDetails })
+  const b = await loadBooking(bookingId)
   if (!b) return
   const channels: ('line' | 'email')[] = []
   if (lineIdOf(b.user) && (await on(`notify.${SETTING_NAME[event]}.line`))) channels.push('line')
@@ -60,6 +66,7 @@ export async function queueReminders(now = new Date()) {
   const candidates = await prisma.booking.findMany({
     where: {
       status: 'confirmed',
+      userId: { not: null }, // walk-ins have nobody to remind
       items: { some: { active: true, startsAt: { gt: now, lte: windowEnd } } },
       notifications: { none: { event: 'booking.reminder' } },
     },
@@ -103,7 +110,7 @@ export async function processNotifications(now = new Date()) {
 
 /** Send one message. Returns a reason when there is nothing to send. */
 async function deliver(n: Notification): Promise<string | null> {
-  const b = n.bookingId ? await prisma.booking.findUnique({ where: { id: n.bookingId }, include: withDetails }) : null
+  const b = n.bookingId ? await loadBooking(n.bookingId) : null
   if (!b) return 'booking no longer exists'
   if (b.status !== 'confirmed') return `booking is ${b.status}`
   const locale: Locale = isLocale(b.user.locale) ? b.user.locale : DEFAULT_LOCALE
@@ -208,7 +215,7 @@ async function bookingFlex(b: FullBooking, locale: Locale, event: NotifyEvent) {
 
 /** A payment arrived after the hold ran out and the courts were taken: staff must sort it out. */
 export async function notifyStaffOrphanedPayment(bookingId: string) {
-  const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: withDetails })
+  const b = await loadBooking(bookingId)
   if (!b) return
   const staff = await prisma.user.findMany({ where: { status: 'active', role: { in: ['admin', 'office'] } } })
   for (const s of staff) {

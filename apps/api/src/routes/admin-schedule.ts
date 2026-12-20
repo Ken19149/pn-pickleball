@@ -2,9 +2,9 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import {
   PROMOTION_TYPES,
+  WALKIN_METHODS,
   bkkToday,
   can,
-  formatShortId,
   fromInstant,
   isYmd,
   toInstant,
@@ -15,7 +15,8 @@ import {
 import { Prisma, type CourtBlock } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { audit } from '../lib/audit.ts'
-import { courtDto, dayAvailability, getRules, promotionDto, saveRules } from '../lib/booking.ts'
+import { courtDto, getRules, promotionDto, saveRules } from '../lib/booking.ts'
+import { createWalkin, setAttendance, staffDay, voidWalkin } from '../lib/staff.ts'
 import { ApiError, readBody } from '../lib/errors.ts'
 import { requestInfo } from '../lib/request-info.ts'
 import { currentUser, requirePermission, type AppEnv } from '../middleware.ts'
@@ -72,26 +73,42 @@ export const scheduleRoutes = new Hono<AppEnv>()
   .get('/schedule/day', requirePermission('schedule.view'), async (c) => {
     const date = c.req.query('date') ?? bkkToday()
     if (!isYmd(date)) throw new ApiError(400, 'VALIDATION')
-    const { bookings, ...day } = await dayAvailability(date, { forStaff: true })
-    const seen = new Map<string, object>()
-    for (const b of bookings) {
-      const i = b.item
-      if (seen.has(i.id)) continue
-      const s = fromInstant(i.startsAt)
-      seen.set(i.id, {
-        itemId: i.id,
-        bookingId: i.booking.id,
-        code: i.booking.code,
-        status: i.booking.status,
-        source: i.booking.source,
-        courtId: i.courtId,
-        startMinute: s.minute,
-        endMinute: s.minute + Math.round((i.endsAt.getTime() - i.startsAt.getTime()) / 60_000),
-        price: i.price,
-        customer: { name: i.booking.user.name, phone: i.booking.user.phone, shortId: formatShortId(i.booking.user.shortId) },
-      })
-    }
-    return c.json({ ...day, bookings: [...seen.values()] })
+    return c.json(await staffDay(date, currentUser(c)))
+  })
+
+  /** Walk-in: free hours today (also the one already running), paid at the counter. */
+  .post('/schedule/walkins', requirePermission('booking.walkin'), async (c) => {
+    const actor = currentUser(c)
+    const body = await readBody(
+      c,
+      z.object({
+        slots: z.array(z.object({ courtId: z.number().int().positive(), date: ymd, minute })).min(1).max(100),
+        method: z.enum(WALKIN_METHODS),
+        name: z.string().trim().max(100).optional(),
+        phone: z.string().trim().max(30).optional(),
+        note: z.string().trim().max(200).optional(),
+      }),
+    )
+    const b = await createWalkin(actor.id, body)
+    await audit({ actorId: actor.id, action: 'walkin.create', entity: 'Booking', entityId: b.id, after: { code: b.code, method: body.method, total: b.totalAmount }, ip: ip(c) })
+    return c.json({ id: b.id, code: b.code, total: b.totalAmount }, 201)
+  })
+
+  /** Undo a walk-in recorded by mistake: the courts are free again and the money is no longer counted. */
+  .post('/schedule/walkins/:id/void', requirePermission('booking.walkin'), async (c) => {
+    const actor = currentUser(c)
+    const b = await voidWalkin(c.req.param('id'), actor)
+    await audit({ actorId: actor.id, action: 'walkin.void', entity: 'Booking', entityId: b.id, before: { code: b.code, method: b.paymentMethod, total: b.totalAmount }, ip: ip(c) })
+    return c.json({ ok: true })
+  })
+
+  /** Check-in / did not come, for everything this booking has on that date (null = undo). */
+  .put('/schedule/bookings/:id/attendance', requirePermission('booking.checkin'), async (c) => {
+    const actor = currentUser(c)
+    const { date, attendance } = await readBody(c, z.object({ date: ymd, attendance: z.enum(['here', 'no_show']).nullable() }))
+    const r = await setAttendance(c.req.param('id'), date, attendance, actor.id)
+    await audit({ actorId: actor.id, action: 'booking.attendance', entity: 'Booking', entityId: r.id, before: { code: r.code, attendance: r.before }, after: { date, attendance }, ip: ip(c) })
+    return c.json({ ok: true })
   })
 
   .get('/pricing', requirePermission('schedule.view'), async (c) => {

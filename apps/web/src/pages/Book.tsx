@@ -265,7 +265,7 @@ export function Book() {
 }
 
 /** Frozen first column: opaque, padded to line up with the page, with a soft edge so courts slide under it. */
-const timeCol = 'sticky left-0 z-10 bg-brand-50 py-[3px] pl-4 pr-1 text-left align-middle whitespace-nowrap shadow-[6px_0_6px_-6px_rgb(163_191_247/0.9)]'
+export const timeCol = 'sticky left-0 z-10 bg-brand-50 py-[3px] pl-4 pr-1 text-left align-middle whitespace-nowrap shadow-[6px_0_6px_-6px_rgb(163_191_247/0.9)]'
 
 function SlotButton({ cell, selected, label, onClick }: { cell: Cell; selected: boolean; label: string; onClick: () => void }) {
   const { t } = useI18n()

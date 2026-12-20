@@ -291,7 +291,12 @@ Price changes never alter bookings that are already paid.
 ### Staff (Operator)
 - **Today** — Google-Calendar-style day view, courts side by side, one scroll area only
   (Holbaek rounds 10–11). Tap a booking → name, phone, paid status, check-in, no-show.
-- **Walk-in** — quick booking for now / next free slot, mark paid cash.
+  Attendance is kept per day (a booking can span several) and can be undone. "Did not come"
+  appears only after the start; the court stays booked, as it is paid for.
+- **Walk-in** — tap free hours today (also the one already running, at the normal price), choose
+  cash or bank transfer, name/phone optional. Confirmed at once, with a receipt number. A mistake
+  can be undone by the same person for 15 min, by office/admin any time; all of it is logged.
+- **Taken at the counter**: cash and transfer totals of the day, for counting the till.
 - **Week view**.
 
 ### Admin (Office / Administrator)
@@ -451,6 +456,6 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | M3 ✅ | Booking core | Courts, schedule, prices/promotions, availability grid, holds (staging; test payment only) |
 | M4 ✅ | Payments & notifications | PromptPay (Stripe), webhooks, receipts, LINE + email confirmation, LINE reminder (staging; needs Stripe keys) |
 | M4b ✅ | Changes & tickets | Customer changes date/time (pays difference), "play later" tickets, gift to a friend (staging) |
-| M5 | Staff tools | Today view, check-in, no-show, walk-in |
+| M5 ✅ | Staff tools | Today view, check-in, no-show, walk-in (built 2026-12-20, branch `m5-staff`; week view still open) |
 | M6 | Admin | Texts, pages, integrations, backups, staff management, dashboard |
 | M7 | Polish & launch | Rich menu, translations, large-font testing, UAT with Dad, go-live |

@@ -114,7 +114,12 @@ export async function bookingWindow(now = new Date()) {
   return { rules, today, lastDate: addDays(today, rules.daysAhead) }
 }
 
-type ItemWithBooking = BookingItem & { booking: Pick<Booking, 'id' | 'code' | 'status' | 'source'> & { user: { name: string; phone: string | null; shortId: number } } }
+const staffBookingSelect = {
+  id: true, code: true, status: true, source: true, guestName: true, guestPhone: true, note: true, createdById: true, createdAt: true,
+  paidAt: true, paymentMethod: true, totalAmount: true, receiptNo: true,
+  user: { select: { name: true, phone: true, shortId: true } },
+} as const
+type ItemWithBooking = BookingItem & { booking: Prisma.BookingGetPayload<{ select: typeof staffBookingSelect }> }
 
 /**
  * Grid for one date. `forStaff` also returns who booked each slot and allows any date.
@@ -134,7 +139,7 @@ export async function dayAvailability(date: Ymd, opts: { now?: Date; forStaff?: 
     prisma.courtBlock.findMany({ where: { startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } } }),
     prisma.bookingItem.findMany({
       where: { active: true, startsAt: { lt: dayEnd }, endsAt: { gt: dayStart }, ...(opts.exceptBookingId ? { bookingId: { not: opts.exceptBookingId } } : {}) },
-      include: { booking: { select: { id: true, code: true, status: true, source: true, user: { select: { name: true, phone: true, shortId: true } } } } },
+      include: { booking: { select: staffBookingSelect } },
     }),
   ])
   const own = opts.exceptBookingId
@@ -165,7 +170,7 @@ export async function dayAvailability(date: Ymd, opts: { now?: Date; forStaff?: 
 // ------------------------------------------------------------------ create hold
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-const newCode = () => 'BK-' + Array.from({ length: 5 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
+export const newCode = () => 'BK-' + Array.from({ length: 5 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
 
 /** Postgres exclusion violation on BookingItem_no_overlap (two bookings on the same court & time). */
 export function isOverlapError(err: unknown): boolean {
@@ -179,6 +184,37 @@ export function isOverlapError(err: unknown): boolean {
     return walk(o.cause) || walk(o.meta)
   }
   return walk(err)
+}
+
+export type PricedHour = SlotSelection & { price: number; basePrice: number; promotionId: number | null }
+
+/** Merge neighbouring hours on the same court into one item. Hours `isOld` says are still held elsewhere stay inactive. */
+export function mergeHours(hours: PricedHour[], isOld: (courtId: number, start: Date) => boolean = () => false) {
+  const priced = [...hours].sort((a, b) => a.courtId - b.courtId || a.date.localeCompare(b.date) || a.minute - b.minute)
+  const items: Prisma.BookingItemCreateWithoutBookingInput[] = []
+  let run: PricedHour[] = []
+  const flush = () => {
+    if (!run.length) return
+    const f = run[0]!, l = run[run.length - 1]!
+    items.push({
+      court: { connect: { id: f.courtId } },
+      startsAt: toInstant(f.date, f.minute),
+      endsAt: toInstant(l.date, l.minute + SLOT_MINUTES),
+      price: run.reduce((n, h) => n + h.price, 0),
+      basePrice: run.reduce((n, h) => n + h.basePrice, 0),
+      breakdown: run.map((h) => ({ minute: h.minute, price: h.price, basePrice: h.basePrice, promotionId: h.promotionId })),
+      active: !isOld(f.courtId, toInstant(f.date, f.minute)),
+    })
+    run = []
+  }
+  for (const h of priced) {
+    const prev = run[run.length - 1]
+    const sameKind = prev && isOld(prev.courtId, toInstant(prev.date, prev.minute)) === isOld(h.courtId, toInstant(h.date, h.minute))
+    if (prev && !(sameKind && prev.courtId === h.courtId && prev.date === h.date && prev.minute + SLOT_MINUTES === h.minute)) flush()
+    run.push(h)
+  }
+  flush()
+  return items
 }
 
 /**
@@ -201,7 +237,7 @@ export async function createHold(userId: string, selection: SlotSelection[], opt
   if (rules.maxHoursPerBooking > 0 && unique.length * (SLOT_MINUTES / 60) > rules.maxHoursPerBooking) throw new ApiError(400, 'TOO_MANY_HOURS')
 
   // Check every hour against the live grid of its date.
-  const priced: (SlotSelection & { price: number; basePrice: number; promotionId: number | null })[] = []
+  const priced: PricedHour[] = []
   for (const date of [...new Set(unique.map((s) => s.date))].sort()) {
     if (!isYmd(date) || date < today || date > lastDate) throw new ApiError(400, 'DATE_NOT_BOOKABLE')
     const day = await dayAvailability(date, { now, exceptBookingId: old?.id })
@@ -214,38 +250,13 @@ export async function createHold(userId: string, selection: SlotSelection[], opt
     }
   }
 
-  // Merge neighbouring hours on the same court into one item.
   if (old) {
     const oldHours = old.items.reduce((n, i) => n + (i.endsAt.getTime() - i.startsAt.getTime()) / (SLOT_MINUTES * 60_000), 0)
     if (priced.length === oldHours && priced.every((h) => isOld(h.courtId, toInstant(h.date, h.minute)))) throw new ApiError(400, 'NO_CHANGE')
   }
 
   // Hours the old booking still holds stay inactive until the change is confirmed.
-  priced.sort((a, b) => a.courtId - b.courtId || a.date.localeCompare(b.date) || a.minute - b.minute)
-  const items: Prisma.BookingItemCreateWithoutBookingInput[] = []
-  let run: typeof priced = []
-  const flush = () => {
-    if (!run.length) return
-    const f = run[0]!, l = run[run.length - 1]!
-    items.push({
-      court: { connect: { id: f.courtId } },
-      startsAt: toInstant(f.date, f.minute),
-      endsAt: toInstant(l.date, l.minute + SLOT_MINUTES),
-      price: run.reduce((n, h) => n + h.price, 0),
-      basePrice: run.reduce((n, h) => n + h.basePrice, 0),
-      breakdown: run.map((h) => ({ minute: h.minute, price: h.price, basePrice: h.basePrice, promotionId: h.promotionId })),
-      active: !isOld(f.courtId, toInstant(f.date, f.minute)),
-    })
-    run = []
-  }
-  for (const h of priced) {
-    const prev = run[run.length - 1]
-    const sameKind = prev && isOld(prev.courtId, toInstant(prev.date, prev.minute)) === isOld(h.courtId, toInstant(h.date, h.minute))
-    if (prev && !(sameKind && prev.courtId === h.courtId && prev.date === h.date && prev.minute + SLOT_MINUTES === h.minute)) flush()
-    run.push(h)
-  }
-  flush()
-
+  const items = mergeHours(priced, isOld)
   const total = items.reduce((n, i) => n + (i.price as number), 0)
   const credit = old ? old.totalAmount : 0
   for (let attempt = 0; ; attempt++) {

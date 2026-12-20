@@ -30,7 +30,7 @@ async function giftUrl(token: string) {
 /** Is a held booking using this ticket right now? */
 const inUseWhere = (ticketId: string) => ({ ticketId, status: 'held', holdExpiresAt: { gt: new Date() } })
 
-export async function ticketDto(t: Ticket & { sourceBooking: { userId: string; code: string } }, viewerId: string): Promise<TicketDto> {
+export async function ticketDto(t: Ticket & { sourceBooking: { userId: string | null; code: string } }, viewerId: string): Promise<TicketDto> {
   const own = t.sourceBooking.userId === viewerId
   return {
     id: t.id,
