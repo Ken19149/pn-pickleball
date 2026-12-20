@@ -5,6 +5,7 @@
 import {
   SLOT_MINUTES,
   addDays,
+  weekdayOf,
   bkkToday,
   can,
   formatReceiptNo,
@@ -19,12 +20,14 @@ import {
   type StaffBookingPayment,
   type StaffDay,
   type StaffDayBooking,
+  type StaffWeek,
+  type WeekDay,
   type WalkinMethod,
   type Ymd,
 } from '@pnpb/shared'
 import type { User } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
-import { dayAvailability, isOverlapError, isUnpaid, mergeHours, newCode, type PricedHour } from './booking.ts'
+import { activeCourts, dayAvailability, expireHolds, isOverlapError, isUnpaid, mergeHours, newCode, type PricedHour } from './booking.ts'
 import { queueBookingNotification } from './notify.ts'
 import { ApiError } from './errors.ts'
 
@@ -79,6 +82,51 @@ export async function staffDay(date: Ymd, actor: Actor, now = new Date()): Promi
       }
     }),
   }
+}
+
+/** Seven days from `from`: for each open hour, which courts are booked or blocked. One read for the whole week. */
+export async function staffWeek(from: Ymd, now = new Date()): Promise<StaffWeek> {
+  await expireHolds(now)
+  const dates = Array.from({ length: 7 }, (_, i) => addDays(from, i))
+  const start = toInstant(from, 0), end = toInstant(addDays(from, 7), 0)
+  const [courts, weekly, overrides, blocks, items] = await Promise.all([
+    activeCourts(),
+    prisma.weeklyHours.findMany(),
+    prisma.dateOverride.findMany({ where: { date: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${dates[6]}T00:00:00Z`) } } }),
+    prisma.courtBlock.findMany({ where: { startsAt: { lt: end }, endsAt: { gt: start } } }),
+    prisma.bookingItem.findMany({
+      where: { active: true, startsAt: { lt: end }, endsAt: { gt: start } },
+      select: { courtId: true, startsAt: true, endsAt: true, booking: { select: { id: true, status: true, paidAt: true, amountDue: true } } },
+    }),
+  ])
+  const hoursOf = (date: Ymd) => {
+    const o = overrides.find((x) => x.date.toISOString().slice(0, 10) === date)
+    const h = o ?? weekly.find((w) => w.weekday === weekdayOf(date))
+    return !h || ('closed' in h && h.closed) || h.openMinute == null || h.closeMinute == null ? null : { open: h.openMinute, close: h.closeMinute }
+  }
+  const days = dates.map((date): WeekDay => {
+    const h = hoursOf(date)
+    const day: WeekDay = { date, open: !!h, openMinute: h?.open ?? null, closeMinute: h?.close ?? null, hours: [], bookedHours: 0, openHours: 0, unpaid: 0 }
+    if (!h) return day
+    const unpaid = new Set<string>()
+    for (let m = h.open; m + SLOT_MINUTES <= h.close; m += SLOT_MINUTES) {
+      const s = toInstant(date, m), e = toInstant(date, m + SLOT_MINUTES)
+      const booked: number[] = [], blocked: number[] = []
+      for (const c of courts) {
+        const item = items.find((i) => i.courtId === c.id && i.startsAt < e && i.endsAt > s)
+        if (item) {
+          booked.push(c.id)
+          if (isUnpaid(item.booking)) unpaid.add(item.booking.id)
+        } else if (blocks.some((b) => (b.courtId == null || b.courtId === c.id) && b.startsAt < e && b.endsAt > s)) blocked.push(c.id)
+      }
+      day.hours.push({ minute: m, booked, blocked })
+      day.bookedHours += booked.length
+      day.openHours += courts.length - blocked.length
+    }
+    day.unpaid = unpaid.size
+    return day
+  })
+  return { from, today: bkkToday(now), courts, days }
 }
 
 type WalkinInput = { slots: SlotSelection[]; method: WalkinMethod; name?: string; phone?: string; note?: string }

@@ -3,6 +3,8 @@ import { z } from 'zod'
 import {
   PROMOTION_TYPES,
   WALKIN_METHODS,
+  addDays,
+  weekdayOf,
   STAFF_BOOKING_PAYMENTS,
   bkkToday,
   can,
@@ -17,7 +19,7 @@ import { Prisma, type CourtBlock } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { audit } from '../lib/audit.ts'
 import { courtDto, getRules, promotionDto, saveRules } from '../lib/booking.ts'
-import { createStaffBooking, createWalkin, setAttendance, staffDay, takePayment, voidWalkin } from '../lib/staff.ts'
+import { createStaffBooking, createWalkin, setAttendance, staffDay, staffWeek, takePayment, voidWalkin } from '../lib/staff.ts'
 import { ApiError, readBody } from '../lib/errors.ts'
 import { requestInfo } from '../lib/request-info.ts'
 import { currentUser, requirePermission, type AppEnv } from '../middleware.ts'
@@ -75,6 +77,14 @@ export const scheduleRoutes = new Hono<AppEnv>()
     const date = c.req.query('date') ?? bkkToday()
     if (!isYmd(date)) throw new ApiError(400, 'VALIDATION')
     return c.json(await staffDay(date, currentUser(c)))
+  })
+
+  /** Staff week view: seven days from `from` (default: this week's Monday), how full each hour is. */
+  .get('/schedule/week', requirePermission('schedule.view'), async (c) => {
+    const today = bkkToday()
+    const from = c.req.query('from') ?? addDays(today, -((weekdayOf(today) + 6) % 7))
+    if (!isYmd(from)) throw new ApiError(400, 'VALIDATION')
+    return c.json(await staffWeek(from))
   })
 
   /** Walk-in: free hours today (also the one already running), paid at the counter. */

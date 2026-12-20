@@ -114,6 +114,21 @@ export type StaffDayBooking = {
 /** Money taken at the counter on that day (walk-ins, not cancelled), less what was paid back from it. */
 export type CounterTotals = { cash: number; transfer: number; count: number }
 export type StaffDay = DayAvailability & { bookings: StaffDayBooking[]; counter: CounterTotals }
+/** Staff week view: per day and hour, which courts are taken. */
+export type WeekHour = { minute: number; booked: number[]; blocked: number[] }
+export type WeekDay = {
+  date: Ymd
+  open: boolean
+  openMinute: number | null
+  closeMinute: number | null
+  hours: WeekHour[]
+  /** court-hours booked / court-hours the club is open (blocked ones left out) */
+  bookedHours: number
+  openHours: number
+  /** bookings that day still to be paid at the counter */
+  unpaid: number
+}
+export type StaffWeek = { from: Ymd; today: Ymd; courts: CourtDto[]; days: WeekDay[] }
 export const WALKIN_METHODS = ['cash', 'transfer'] as const
 /** Staff booking for a member: paid now (cash / transfer) or at the counter when they come */
 export const STAFF_BOOKING_PAYMENTS = ['cash', 'transfer', 'later'] as const

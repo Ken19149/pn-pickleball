@@ -10,9 +10,9 @@ import { cx } from '../../components/ui.tsx'
 import { ArrowLeft } from 'lucide-react'
 import { BackLink } from '../../components/BackLink.tsx'
 
-const NAV: { to: string; label: TextKey; perm: Permission }[] = [
+const NAV: { to: string; label: TextKey; perm: Permission; also?: string }[] = [
   { to: '/admin/dashboard', label: 'admin.nav.dashboard', perm: 'reports.view' },
-  { to: '/admin/today', label: 'admin.nav.today', perm: 'schedule.view' },
+  { to: '/admin/today', label: 'admin.nav.today', perm: 'schedule.view', also: '/admin/week' },
   { to: '/admin/bookings', label: 'admin.nav.bookings', perm: 'booking.manage' },
   { to: '/admin/schedule', label: 'admin.nav.schedule', perm: 'schedule.view' },
   { to: '/admin/pricing', label: 'admin.nav.pricing', perm: 'pricing.manage' },
@@ -56,7 +56,7 @@ export function AdminLayout() {
               <NavLink
                 key={n.to}
                 to={n.to}
-                className={({ isActive }) => cx('shrink-0 rounded-full px-4 py-2 font-medium', isActive ? 'bg-lime text-brand-950' : 'text-white')}
+                className={({ isActive }) => cx('shrink-0 rounded-full px-4 py-2 font-medium', isActive || loc.pathname === n.also ? 'bg-lime text-brand-950' : 'text-white')}
               >
                 {t(n.label)}
               </NavLink>
@@ -70,7 +70,7 @@ export function AdminLayout() {
                 <NavLink
                   key={n.to}
                   to={n.to}
-                  className={({ isActive }) => cx('rounded-xl px-4 py-3 font-medium', isActive ? 'bg-brand-700 text-white' : 'hover:bg-gray-100')}
+                  className={({ isActive }) => cx('rounded-xl px-4 py-3 font-medium', isActive || loc.pathname === n.also ? 'bg-brand-700 text-white' : 'hover:bg-gray-100')}
                 >
                   {t(n.label)}
                 </NavLink>

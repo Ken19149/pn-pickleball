@@ -20,6 +20,7 @@ import { NewBooking } from './pages/admin/NewBooking.tsx'
 import { Pages } from './pages/admin/Pages.tsx'
 import { Integrations } from './pages/admin/Integrations.tsx'
 import { Day } from './pages/admin/Day.tsx'
+import { Week } from './pages/admin/Week.tsx'
 import { AdminBookingDetailPage, AdminBookings } from './pages/admin/Bookings.tsx'
 import { Schedule } from './pages/admin/Schedule.tsx'
 import { Pricing } from './pages/admin/Pricing.tsx'
@@ -52,6 +53,7 @@ export function App() {
           <Route index element={<AdminHome />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="today" element={<Day />} />
+          <Route path="week" element={<Week />} />
           <Route path="bookings" element={<AdminBookings />} />
           <Route path="bookings/new" element={<NewBooking />} />
           <Route path="bookings/:id" element={<AdminBookingDetailPage />} />

@@ -11,6 +11,7 @@ import { Alert, Badge, Button, Card, Field, PageTitle, cx } from '../../componen
 import { Loading, timeCol } from '../Book.tsx'
 import { methodLabel } from '../Bookings.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
+import { ViewSwitch } from './Week.tsx'
 import { Banknote, Check, ChevronLeft, ChevronRight, Landmark, Phone, Undo2, UserCheck, UserX, X } from 'lucide-react'
 
 /** Staff: one day, all courts. Tap a booking to check in, tap free hours (today) to record a walk-in. */
@@ -61,6 +62,7 @@ export function Day() {
   return (
     <div className={cx('flex flex-col gap-4', picked.length > 0 && 'pb-32')}>
       <PageTitle sub={f.date(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>{t('admin.day.title')}</PageTitle>
+      <ViewSwitch date={date} />
       <div className="flex flex-wrap items-end gap-2">
         <Button variant="secondary" onClick={() => go(addDays(date, -1))} aria-label={t('staff.prevDay')}><ChevronLeft className="size-5" aria-hidden /></Button>
         <Button variant="secondary" onClick={() => go(today)}>{t('book.today')}</Button>

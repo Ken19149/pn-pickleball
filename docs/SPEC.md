@@ -297,7 +297,7 @@ Price changes never alter bookings that are already paid.
   cash or bank transfer, name/phone optional. Confirmed at once, with a receipt number. A mistake
   can be undone by the same person for 15 min, by office/admin any time; all of it is logged.
 - **Taken at the counter**: cash and transfer totals of the day, for counting the till.
-- **Week view**.
+- **Week view** — Monday to Sunday, one cell per hour and day: how many courts are taken ("2/3", "Full"), a small bar per court (booked / free / blocked), past hours in grey. Tap an hour or a day to open that day. Below it, day by day: court hours booked of those open, and bookings still to be paid at the counter.
 
 ### Admin (Office / Administrator)
 - Dashboard (today's occupancy, revenue this week/month, upcoming no-show risk)
@@ -457,6 +457,6 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | M3 ✅ | Booking core | Courts, schedule, prices/promotions, availability grid, holds (staging; test payment only) |
 | M4 ✅ | Payments & notifications | PromptPay (Stripe), webhooks, receipts, LINE + email confirmation, LINE reminder (staging; needs Stripe keys) |
 | M4b ✅ | Changes & tickets | Customer changes date/time (pays difference), "play later" tickets, gift to a friend (staging) |
-| M5 ✅ | Staff tools | Today view, check-in, no-show, walk-in (built 2026-12-20; week view still open) |
+| M5 ✅ | Staff tools | Today view, check-in, no-show, walk-in (built 2026-12-20); week view (built 2026-12-21, branch `m6-admin`) |
 | M6 🚧 | Admin | Texts, pages, integrations, backups, staff management, dashboard. Done (branch `m6-admin`): Bookings — search, cancel with reason, refunds (Stripe or by hand), member booking history; Texts (any UI / LINE / email text, per language); Pages — Rules, Privacy, Terms (`/rules`, `/privacy`, `/terms`, drafts shipped, booking settings filled in); Dashboard — today's courts and check-ins, money this/last week and month (test payments apart), next 7 days, money per day, busiest hours, members who did not come before, things that need a person; Backups — list, back up now, download, restore (admin, fresh 2FA code, type the environment's name; safety backup first, put back if loading fails; old backups are migrated forward). Off-site copy to R2 not built yet; System status (office, admin) — website/server versions, memory, database, background jobs (heartbeats from the worker), backups, LINE / email messages sent and failed, Stripe key mode and webhook; Book for a member (office, admin) — from Bookings or the member's page, any free hours up to a year ahead, paid now in cash / by transfer or at the counter when they come (the counter sees "Not paid" and takes the money; until then the member cannot change it or turn it into a ticket); the member gets the usual confirmation |
 | M7 | Polish & launch | Rich menu, translations, large-font testing, UAT with Dad, go-live |
