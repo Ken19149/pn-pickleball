@@ -11,6 +11,7 @@ import { ArrowLeft } from 'lucide-react'
 import { BackLink } from '../../components/BackLink.tsx'
 
 const NAV: { to: string; label: TextKey; perm: Permission }[] = [
+  { to: '/admin/dashboard', label: 'admin.nav.dashboard', perm: 'reports.view' },
   { to: '/admin/today', label: 'admin.nav.today', perm: 'schedule.view' },
   { to: '/admin/bookings', label: 'admin.nav.bookings', perm: 'booking.manage' },
   { to: '/admin/schedule', label: 'admin.nav.schedule', perm: 'schedule.view' },
@@ -99,5 +100,7 @@ export function AdminLayout() {
 export function AdminHome() {
   const { data: me } = useMe()
   if (!me) return null
-  return <Navigate to={me.permissions.includes('schedule.view') ? '/admin/today' : '/profile'} replace />
+  // Office / admin start on the dashboard; the counter (operator) on the court schedule.
+  const to = me.permissions.includes('reports.view') ? '/admin/dashboard' : me.permissions.includes('schedule.view') ? '/admin/today' : '/profile'
+  return <Navigate to={to} replace />
 }

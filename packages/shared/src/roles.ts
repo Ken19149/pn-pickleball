@@ -24,6 +24,7 @@ export const PERMISSIONS = [
   'backup.manage', // download / restore
   'user.deactivate',
   'user.delete', // delete a customer account without paid bookings
+  'reports.view', // dashboard: occupancy, money taken, no-show risk
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
@@ -43,6 +44,7 @@ const OFFICE: Permission[] = [
   'pricing.manage',
   'content.manage',
   'audit.view',
+  'reports.view',
 ]
 const ADMIN: Permission[] = [...PERMISSIONS]
 

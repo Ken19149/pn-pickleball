@@ -302,3 +302,41 @@ export function priceHour(
 
 export const localized = (v: Localized | null | undefined, locale: string) =>
   v ? ((v as Record<string, string | undefined>)[locale] || v.th || v.en || '') : ''
+
+/** Staff area → Dashboard (SPEC §12 Admin). Court-hours and THB; Bangkok dates. */
+export type DashboardMoney = {
+  from: Ymd
+  /** inclusive */
+  to: Ymd
+  promptpay: number
+  cash: number
+  transfer: number
+  /** Test payments (staging / dev): not real money, not in `net` */
+  test: number
+  refunded: number
+  /** promptpay + cash + transfer − refunded */
+  net: number
+  /** Bookings paid in this period */
+  bookings: number
+}
+export type DashboardDto = {
+  today: Ymd
+  /** Today and the next 6 days */
+  days: { date: Ymd; open: boolean; openHours: number; bookedHours: number; walkinHours: number }[]
+  todayCounts: { bookings: number; here: number; noShow: number; notMarked: number }
+  money: { week: DashboardMoney; lastWeek: DashboardMoney; month: DashboardMoney; lastMonth: DashboardMoney }
+  /** Net money taken per day, last 30 days (oldest first) */
+  daily: { date: Ymd; net: number }[]
+  /** Court-hours booked per starting hour over the last 28 days */
+  hours: { minute: number; bookedHours: number }[]
+  /** Upcoming bookings (7 days) of members who did not come before */
+  risk: { bookingId: string; code: string; date: Ymd; startMinute: number; customer: { id: string; name: string; phone: string | null; shortId: string }; noShows: number; played: number }[]
+  attention: {
+    refundsWaiting: number
+    refundsFailed: number
+    /** Money arrived but the booking is not confirmed (hold ran out and the courts were taken) */
+    paidNotConfirmed: { bookingId: string; code: string; amount: number }[]
+    messagesFailed: number
+  }
+  members: { total: number; newThisMonth: number }
+}

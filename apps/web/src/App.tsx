@@ -13,6 +13,7 @@ import { AdminHome, AdminLayout } from './pages/admin/AdminLayout.tsx'
 import { UserDetail, Users } from './pages/admin/Users.tsx'
 import { Audit } from './pages/admin/Audit.tsx'
 import { Texts } from './pages/admin/Texts.tsx'
+import { Dashboard } from './pages/admin/Dashboard.tsx'
 import { Pages } from './pages/admin/Pages.tsx'
 import { Integrations } from './pages/admin/Integrations.tsx'
 import { Day } from './pages/admin/Day.tsx'
@@ -46,6 +47,7 @@ export function App() {
         </Route>
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<AdminHome />} />
+          <Route path="dashboard" element={<Dashboard />} />
           <Route path="today" element={<Day />} />
           <Route path="bookings" element={<AdminBookings />} />
           <Route path="bookings/:id" element={<AdminBookingDetailPage />} />
