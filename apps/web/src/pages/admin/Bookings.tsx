@@ -20,7 +20,7 @@ import { BackLink } from '../../components/BackLink.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { Items, StatusBadge, methodLabel } from '../Bookings.tsx'
 import { AuditList } from './Audit.tsx'
-import { Banknote, CircleX, HandCoins, Landmark, Phone, QrCode } from 'lucide-react'
+import { Banknote, CircleX, HandCoins, Landmark, Phone, Plus, QrCode } from 'lucide-react'
 
 type ListData = { total: number; page: number; pageSize: number; rows: AdminBookingRow[] }
 
@@ -29,6 +29,7 @@ const chip = (on: boolean) => cx('min-h-11 rounded-full border-2 px-4 font-mediu
 /** Office / admin: find any booking (code, receipt, name, phone, member no.). */
 export function AdminBookings() {
   const { t } = useI18n()
+  const { data: me } = useMe()
   const [params, setParams] = useSearchParams()
   const view = (ADMIN_BOOKING_VIEWS as readonly string[]).includes(params.get('view') ?? '') ? (params.get('view') as AdminBookingView) : 'upcoming'
   const q = params.get('q') ?? ''
@@ -49,6 +50,11 @@ export function AdminBookings() {
   return (
     <div>
       <PageTitle>{t('admin.nav.bookings')}</PageTitle>
+      {me?.permissions.includes('customer.edit') && (
+        <Link to="/admin/bookings/new" className="mb-4 inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800">
+          <Plus className="size-5" aria-hidden /> {t('staffBook.title')}
+        </Link>
+      )}
       <div className="mb-4 flex flex-col gap-3">
         <Field label={t('admin.bookings.search')} hint={t('admin.bookings.searchHint')} type="search" value={q} onChange={(e) => set({ q: e.target.value })} />
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('admin.bookings.show')}>
@@ -200,6 +206,7 @@ export function AdminBookingDetailPage() {
             </>
           )}
           {b.receiptNo && <Row k={t('receipt.no')} v={b.receiptNo} />}
+          {b.status === 'confirmed' && !b.paidAt && b.amountDue > 0 && <Row k={t('booking.toPayAtCounter')} v={f.baht(b.amountDue)} strong />}
           {d.createdBy && <Row k={t('admin.bookings.recordedBy')} v={d.createdBy} />}
           {d.note && <Row k={t('common.note')} v={d.note} />}
           <Row k={t('admin.bookings.made')} v={f.dateTime(b.createdAt)} />

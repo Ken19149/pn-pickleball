@@ -117,7 +117,7 @@ export async function bookingWindow(now = new Date()) {
 
 const staffBookingSelect = {
   id: true, code: true, status: true, source: true, guestName: true, guestPhone: true, note: true, createdById: true, createdAt: true,
-  paidAt: true, paymentMethod: true, totalAmount: true, receiptNo: true,
+  paidAt: true, paymentMethod: true, totalAmount: true, amountDue: true, receiptNo: true,
   user: { select: { name: true, phone: true, shortId: true } },
 } as const
 type ItemWithBooking = BookingItem & { booking: Prisma.BookingGetPayload<{ select: typeof staffBookingSelect }> }
@@ -299,19 +299,24 @@ export async function createHold(userId: string, selection: SlotSelection[], opt
 const firstStart = (items: Pick<BookingItem, 'startsAt'>[]) => (items.length ? new Date(Math.min(...items.map((i) => i.startsAt.getTime()))) : null)
 
 /** Why this booking cannot be changed now (null = it can). */
-export function changeBlocked(b: Pick<Booking, 'status' | 'changeCount'>, items: Pick<BookingItem, 'startsAt'>[], rules: BookingRules, now = new Date()) {
+/** Booked by staff, to be paid at the counter, not paid yet: no change, no ticket (its value was never paid). */
+export const isUnpaid = (b: Pick<Booking, 'paidAt' | 'amountDue' | 'status'>) => b.status === 'confirmed' && !b.paidAt && b.amountDue > 0
+
+export function changeBlocked(b: Pick<Booking, 'status' | 'changeCount' | 'paidAt' | 'amountDue'>, items: Pick<BookingItem, 'startsAt'>[], rules: BookingRules, now = new Date()) {
   const start = firstStart(items)
   if (b.status !== 'confirmed' || !start) return 'status'
+  if (isUnpaid(b)) return 'unpaid'
   if (b.changeCount >= rules.maxChanges) return 'limit'
   if (start.getTime() - rules.changeHoursBefore * 3_600_000 <= now.getTime()) return 'late'
   return null
 }
 
 /** Why this booking cannot become a ticket now (null = it can). */
-export function ticketBlocked(b: Pick<Booking, 'status'>, items: Pick<BookingItem, 'startsAt'>[], rules: BookingRules, now = new Date()) {
+export function ticketBlocked(b: Pick<Booking, 'status' | 'paidAt' | 'amountDue'>, items: Pick<BookingItem, 'startsAt'>[], rules: BookingRules, now = new Date()) {
   const start = firstStart(items)
   if (!rules.ticketsEnabled) return 'off'
   if (b.status !== 'confirmed' || !start) return 'status'
+  if (isUnpaid(b)) return 'unpaid'
   if (start.getTime() - rules.ticketHoursBefore * 3_600_000 <= now.getTime()) return 'late'
   return null
 }

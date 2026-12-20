@@ -14,7 +14,9 @@ import {
   type Attendance,
   type CounterTotals,
   type Role,
+  STAFF_BOOK_DAYS_AHEAD,
   type SlotSelection,
+  type StaffBookingPayment,
   type StaffDay,
   type StaffDayBooking,
   type WalkinMethod,
@@ -22,7 +24,8 @@ import {
 } from '@pnpb/shared'
 import type { User } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
-import { dayAvailability, isOverlapError, mergeHours, newCode, type PricedHour } from './booking.ts'
+import { dayAvailability, isOverlapError, isUnpaid, mergeHours, newCode, type PricedHour } from './booking.ts'
+import { queueBookingNotification } from './notify.ts'
 import { ApiError } from './errors.ts'
 
 /** How long the person who recorded a walk-in may undo it; office and admin always can. */
@@ -68,6 +71,7 @@ export async function staffDay(date: Ymd, actor: Actor, now = new Date()): Promi
         total: b.totalAmount,
         paymentMethod: b.paymentMethod,
         receiptNo: b.receiptNo == null ? null : formatReceiptNo(b.receiptNo),
+        unpaid: isUnpaid({ status: b.status, paidAt: b.paidAt, amountDue: b.amountDue }),
         note: b.note,
         attendance: i.attendance as Attendance | null,
         customer: b.user ? { name: b.user.name, phone: b.user.phone, shortId: formatShortId(b.user.shortId) } : { name: b.guestName, phone: b.guestPhone, shortId: null },
@@ -126,6 +130,91 @@ export async function createWalkin(actorId: string, input: WalkinInput, now = ne
       throw err
     }
   }
+}
+
+/**
+ * Office books for a member (phone call, LINE message): any free hours from now up to a year
+ * ahead, no hour limit. Paid now in cash / by transfer, or at the counter when they come.
+ * The member gets the usual confirmation by LINE / email.
+ */
+export async function createStaffBooking(
+  actorId: string,
+  input: { userId: string; slots: SlotSelection[]; payment: StaffBookingPayment; note?: string },
+  now = new Date(),
+) {
+  const user = await prisma.user.findUnique({ where: { id: input.userId }, select: { id: true, status: true } })
+  if (!user || user.status !== 'active') throw new ApiError(404, 'NOT_FOUND')
+  const today = bkkToday(now)
+  const last = addDays(today, STAFF_BOOK_DAYS_AHEAD)
+  const slots = [...new Map(input.slots.map((s) => [`${s.courtId}|${s.date}|${s.minute}`, s])).values()]
+  const priced: PricedHour[] = []
+  for (const date of [...new Set(slots.map((s) => s.date))].sort()) {
+    if (date < today || date > last) throw new ApiError(400, 'DATE_NOT_BOOKABLE')
+    const day = await dayAvailability(date, { now })
+    for (const s of slots.filter((x) => x.date === date)) {
+      const cell = day.slots.find((r) => r.minute === s.minute)?.cells.find((c) => c.courtId === s.courtId)
+      if (cell?.state === 'booked') throw new ApiError(409, 'SLOT_TAKEN', undefined, s)
+      if (!cell || cell.state !== 'free' || cell.price == null) throw new ApiError(409, 'SLOT_UNAVAILABLE', undefined, s)
+      priced.push({ ...s, price: cell.price, basePrice: cell.basePrice!, promotionId: cell.promotionId })
+    }
+  }
+  const items = mergeHours(priced)
+  const total = priced.reduce((n, h) => n + h.price, 0)
+  const paid = input.payment !== 'later'
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const b = await prisma.$transaction(async (tx) => {
+        const receiptNo = paid ? Number((await tx.$queryRaw<{ no: bigint }[]>`SELECT nextval('receipt_no_seq') AS no`)[0]!.no) : null
+        return tx.booking.create({
+          data: {
+            code: newCode(),
+            userId: user.id,
+            source: 'staff',
+            status: 'confirmed',
+            createdById: actorId,
+            note: input.note || null,
+            totalAmount: total,
+            amountDue: total,
+            ...(paid
+              ? {
+                  paidAt: now,
+                  paymentMethod: input.payment,
+                  receiptNo,
+                  payments: { create: { provider: 'manual', method: input.payment, amount: total, status: 'succeeded', paidAt: now } },
+                }
+              : {}),
+            items: { create: items },
+          },
+        })
+      })
+      await queueBookingNotification(b.id, 'booking.confirmed')
+      return b
+    } catch (err) {
+      if (isOverlapError(err)) throw new ApiError(409, 'SLOT_TAKEN')
+      if ((err as { code?: string }).code === 'P2002' && attempt < 3) continue // booking code collision
+      throw err
+    }
+  }
+}
+
+/** The member who was to pay at the counter pays: cash or transfer, counted in today's till. */
+export async function takePayment(id: string, method: WalkinMethod, now = new Date()) {
+  return prisma.$transaction(async (tx) => {
+    const [b] = await tx.$queryRaw<{ id: string; status: string; paidAt: Date | null; amountDue: number }[]>`SELECT id, status, "paidAt", "amountDue" FROM "Booking" WHERE id = ${id} FOR UPDATE`
+    if (!b) throw new ApiError(404, 'NOT_FOUND')
+    if (!isUnpaid(b)) throw new ApiError(409, 'INVALID_STATE')
+    const [row] = await tx.$queryRaw<{ no: bigint }[]>`SELECT nextval('receipt_no_seq') AS no`
+    return tx.booking.update({
+      where: { id },
+      data: {
+        paidAt: now,
+        paymentMethod: method,
+        receiptNo: Number(row!.no),
+        payments: { create: { provider: 'manual', method, amount: b.amountDue, status: 'succeeded', paidAt: now } },
+      },
+    })
+  })
 }
 
 export async function voidWalkin(id: string, actor: Actor, now = new Date()) {

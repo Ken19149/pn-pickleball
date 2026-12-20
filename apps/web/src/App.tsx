@@ -16,6 +16,7 @@ import { Texts } from './pages/admin/Texts.tsx'
 import { Dashboard } from './pages/admin/Dashboard.tsx'
 import { Backups } from './pages/admin/Backups.tsx'
 import { System } from './pages/admin/System.tsx'
+import { NewBooking } from './pages/admin/NewBooking.tsx'
 import { Pages } from './pages/admin/Pages.tsx'
 import { Integrations } from './pages/admin/Integrations.tsx'
 import { Day } from './pages/admin/Day.tsx'
@@ -52,6 +53,7 @@ export function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="today" element={<Day />} />
           <Route path="bookings" element={<AdminBookings />} />
+          <Route path="bookings/new" element={<NewBooking />} />
           <Route path="bookings/:id" element={<AdminBookingDetailPage />} />
           <Route path="schedule" element={<Schedule />} />
           <Route path="pricing" element={<Pricing />} />

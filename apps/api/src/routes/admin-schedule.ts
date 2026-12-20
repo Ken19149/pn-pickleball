@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   PROMOTION_TYPES,
   WALKIN_METHODS,
+  STAFF_BOOKING_PAYMENTS,
   bkkToday,
   can,
   fromInstant,
@@ -16,7 +17,7 @@ import { Prisma, type CourtBlock } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { audit } from '../lib/audit.ts'
 import { courtDto, getRules, promotionDto, saveRules } from '../lib/booking.ts'
-import { createWalkin, setAttendance, staffDay, voidWalkin } from '../lib/staff.ts'
+import { createStaffBooking, createWalkin, setAttendance, staffDay, takePayment, voidWalkin } from '../lib/staff.ts'
 import { ApiError, readBody } from '../lib/errors.ts'
 import { requestInfo } from '../lib/request-info.ts'
 import { currentUser, requirePermission, type AppEnv } from '../middleware.ts'
@@ -92,6 +93,32 @@ export const scheduleRoutes = new Hono<AppEnv>()
     const b = await createWalkin(actor.id, body)
     await audit({ actorId: actor.id, action: 'walkin.create', entity: 'Booking', entityId: b.id, after: { code: b.code, method: body.method, total: b.totalAmount }, ip: ip(c) })
     return c.json({ id: b.id, code: b.code, total: b.totalAmount }, 201)
+  })
+
+  /** Office books for a member (phone / LINE): paid now, or at the counter when they come. */
+  .post('/schedule/bookings', requirePermission('customer.edit'), async (c) => {
+    const actor = currentUser(c)
+    const body = await readBody(
+      c,
+      z.object({
+        userId: z.string().min(1).max(40),
+        slots: z.array(z.object({ courtId: z.number().int().positive(), date: ymd, minute })).min(1).max(200),
+        payment: z.enum(STAFF_BOOKING_PAYMENTS),
+        note: z.string().trim().max(200).optional(),
+      }),
+    )
+    const b = await createStaffBooking(actor.id, body)
+    await audit({ actorId: actor.id, action: 'booking.staff_create', entity: 'Booking', entityId: b.id, after: { code: b.code, userId: body.userId, payment: body.payment, total: b.totalAmount }, ip: ip(c) })
+    return c.json({ id: b.id, code: b.code, total: b.totalAmount }, 201)
+  })
+
+  /** A member who was to pay at the counter pays now. */
+  .post('/schedule/bookings/:id/payment', requirePermission('booking.walkin'), async (c) => {
+    const actor = currentUser(c)
+    const { method } = await readBody(c, z.object({ method: z.enum(WALKIN_METHODS) }))
+    const b = await takePayment(c.req.param('id'), method)
+    await audit({ actorId: actor.id, action: 'booking.take_payment', entity: 'Booking', entityId: b.id, after: { code: b.code, method, amount: b.amountDue }, ip: ip(c) })
+    return c.json({ id: b.id, receiptNo: b.receiptNo })
   })
 
   /** Undo a walk-in recorded by mistake: the courts are free again and the money is no longer counted. */

@@ -11,7 +11,7 @@ import { useStepUp } from '../../components/StepUp.tsx'
 import { Alert, Badge, Button, Card, Field, PageTitle, Select, cx } from '../../components/ui.tsx'
 import { AuditList } from './Audit.tsx'
 import { MemberBookings } from './Bookings.tsx'
-import { Check, Star } from 'lucide-react'
+import { CalendarPlus, Check, Star } from 'lucide-react'
 import { BackLink } from '../../components/BackLink.tsx'
 
 const roleTone = (r: Role) => (r === 'admin' ? 'red' : r === 'office' ? 'amber' : r === 'operator' ? 'blue' : 'gray')
@@ -108,6 +108,11 @@ export function UserDetail() {
         {u.name} {u.isOwner && <Badge tone="amber">{t('admin.users.owner')}</Badge>}
       </PageTitle>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+      {can('customer.edit') && u.status === 'active' && (
+        <Link to={`/admin/bookings/new?user=${u.id}`} className="inline-flex min-h-12 items-center gap-2 self-start rounded-xl bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800">
+          <CalendarPlus className="size-5" aria-hidden /> {t('staffBook.forMember')}
+        </Link>
+      )}
 
       <Card title={t('profile.details')}>
         {edit ? (

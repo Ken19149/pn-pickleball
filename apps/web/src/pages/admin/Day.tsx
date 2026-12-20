@@ -234,6 +234,7 @@ function StatusBadge({ b }: { b: StaffDayBooking }) {
   if (b.status === 'held') return <Badge tone="amber">{t('admin.day.held')}</Badge>
   if (b.attendance === 'here') return <Badge tone="green">{t('staff.here')}</Badge>
   if (b.attendance === 'no_show') return <Badge tone="red">{t('staff.no_show')}</Badge>
+  if (b.unpaid) return <Badge tone="amber">{t('staff.notPaid')}</Badge>
   return <Badge tone="blue">{t('staff.paid')}</Badge>
 }
 
@@ -343,7 +344,9 @@ function BookingSheet({ b, date, name, court, onClose, onChanged }: { b: StaffDa
           [
             [t('book.time'), `${f.range(b.startMinute, b.endMinute)} · ${court}`],
             [t('booking.code'), b.code],
-            [t('booking.paid'), b.status === 'held' ? t('admin.day.held') : `${f.baht(b.total)} · ${methodLabel(t, b.paymentMethod)}`],
+            b.unpaid
+              ? [t('booking.toPayAtCounter'), f.baht(b.total)]
+              : [t('booking.paid'), b.status === 'held' ? t('admin.day.held') : `${f.baht(b.total)} · ${methodLabel(t, b.paymentMethod)}`],
             ...(b.receiptNo ? [[t('receipt.no'), b.receiptNo] as const] : []),
             ...(b.note ? [[t('common.note'), b.note] as const] : []),
           ] as const
@@ -361,6 +364,18 @@ function BookingSheet({ b, date, name, court, onClose, onChanged }: { b: StaffDa
         <a href={`tel:${b.customer.phone}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-brand-300 px-4 font-semibold text-brand-700"><Phone className="size-5" aria-hidden /> {b.customer.phone}</a>
       )}
       {error && <Alert kind="error">{error}</Alert>}
+      {b.unpaid && me?.permissions.includes('booking.walkin') && (
+        <div className="flex flex-col gap-2 rounded-xl border-2 border-amber-300 bg-amber-50 p-3">
+          <p className="font-semibold text-amber-950">{t('staff.takePayment', { amount: f.baht(b.total) })}</p>
+          <div className="flex gap-2">
+            {(['cash', 'transfer'] as const).map((m) => (
+              <Button key={m} variant="secondary" className="flex-1" loading={busy === `pay-${m}`} disabled={!!busy} onClick={() => void run(`pay-${m}`, () => api(`/api/admin/schedule/bookings/${b.bookingId}/payment`, { method: 'POST', json: { method: m } }))}>
+                {methodLabel(t, m)}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
       {canMark &&
         (b.attendance ? (
           <Button variant="secondary" full loading={busy === 'undo'} onClick={() => void mark(null)}><Undo2 className="size-5" aria-hidden /> {t('staff.undoMark')}</Button>

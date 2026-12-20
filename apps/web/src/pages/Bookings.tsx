@@ -514,6 +514,9 @@ function BookingDetailInner() {
             {saved > 0 && <span className="block text-sm font-medium text-lime-dark">{t('booking.youSave', { amount: f.baht(saved) })}</span>}
           </span>
         </div>
+        {b.status === 'confirmed' && !b.paidAt && b.amountDue > 0 && (
+          <p className="mt-2 font-medium text-amber-900">{t('booking.payAtCounterHint')}</p>
+        )}
         {b.paidAt && (
           <p className="mt-2 text-sm text-gray-700">
             {t('booking.paidAt', { when: f.dateTime(b.paidAt) })} · {methodLabel(t, b.paymentMethod)}
@@ -577,7 +580,11 @@ function BookingDetailInner() {
             )}
             {!b.canChange && !b.canTicket && (
               <p className="text-gray-900">
-                {b.changesLeft === 0 && new Date(b.canChangeUntil).getTime() > Date.now() ? t('change.noneLeft') : t('booking.noChange', { hours: info?.rules.changeHoursBefore ?? 24 })}
+                {!b.paidAt && b.amountDue > 0
+                  ? t('booking.unpaidNoChange')
+                  : b.changesLeft === 0 && new Date(b.canChangeUntil).getTime() > Date.now()
+                    ? t('change.noneLeft')
+                    : t('booking.noChange', { hours: info?.rules.changeHoursBefore ?? 24 })}
               </p>
             )}
             <p className="text-sm text-gray-700">{t('booking.otherPlayer')}</p>

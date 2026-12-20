@@ -186,6 +186,8 @@ function details(b: FullBooking, locale: Locale) {
   if (refunded > 0 && b.status === 'cancelled') notes.push('msg.cancelled.refund')
   if (viaStripe) notes.push('msg.refund.stripeHint')
   if (byHand) notes.push('msg.refund.byHand')
+  const unpaid = b.status === 'confirmed' && !b.paidAt && b.amountDue > 0
+  if (unpaid) notes.push('msg.payAtCounter')
   const items = [...shown]
     .sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime() || x.courtId - y.courtId)
     .map((i) => {
@@ -201,7 +203,9 @@ function details(b: FullBooking, locale: Locale) {
   const summary = (event: NotifyEvent): [string, string][] =>
     event === 'booking.cancelled' || event === 'booking.refunded'
       ? refunded > 0 ? [[t('msg.refund.amount'), vars.amount]] : []
-      : [[t('booking.paid'), total], ...(receipt ? [[t('receipt.no'), receipt] as [string, string]] : [])]
+      : unpaid
+        ? [[t('booking.toPayAtCounter'), baht(b.amountDue)]]
+        : [[t('booking.paid'), total], ...(receipt ? [[t('receipt.no'), receipt] as [string, string]] : [])]
   return { t, items, total, receipt, vars, notes, summary }
 }
 

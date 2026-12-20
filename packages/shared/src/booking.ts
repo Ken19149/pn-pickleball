@@ -108,11 +108,18 @@ export type StaffDayBooking = {
   customer: { name: string | null; phone: string | null; shortId: string | null }
   /** A walk-in recorded by mistake can still be undone by the person looking */
   canVoid: boolean
+  /** Booked by staff for a member who pays at the counter, not paid yet */
+  unpaid: boolean
 }
 /** Money taken at the counter on that day (walk-ins, not cancelled), less what was paid back from it. */
 export type CounterTotals = { cash: number; transfer: number; count: number }
 export type StaffDay = DayAvailability & { bookings: StaffDayBooking[]; counter: CounterTotals }
 export const WALKIN_METHODS = ['cash', 'transfer'] as const
+/** Staff booking for a member: paid now (cash / transfer) or at the counter when they come */
+export const STAFF_BOOKING_PAYMENTS = ['cash', 'transfer', 'later'] as const
+export type StaffBookingPayment = (typeof STAFF_BOOKING_PAYMENTS)[number]
+/** How far ahead staff may book for a member (customers: BookingRules.daysAhead) */
+export const STAFF_BOOK_DAYS_AHEAD = 365
 export type WalkinMethod = (typeof WALKIN_METHODS)[number]
 
 export type BookingStatus = 'held' | 'confirmed' | 'cancelled' | 'expired' | 'completed' | 'no_show' | 'changed' | 'ticket'
