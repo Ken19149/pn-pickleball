@@ -125,13 +125,19 @@ test QR with a "Test payment" button; production refuses to take bookings to pay
 3. Developers → Webhooks → **Add endpoint**
    - URL: `https://api-staging.pnpickleballclub.com/api/webhooks/stripe` (test mode) or
      `https://api.pnpickleballclub.com/api/webhooks/stripe` (live mode)
-   - Events: `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`
+   - Events: `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`,
+     `refund.updated`, `refund.failed` (refunds wait for the customer's bank account)
    - Copy the endpoint's **Signing secret** (`whsec_…`) → *Stripe webhook signing secret*.
 4. Press **Test connection**: it shows TEST/LIVE mode and whether PromptPay is active.
 5. Test mode: the QR opens Stripe's test page when scanned with the phone camera;
    approve it there and the booking page turns to "Confirmed" by itself.
    Banking apps (K PLUS etc.) cannot read a test QR: that is expected.
-6. Ignore Stripe's "Setup guide" items *Choose how to accept payments*, *Create a
+6. Refunds (Staff area → Bookings → a booking → *Give money back* / *Cancel booking*): "back to
+   their PromptPay" makes a Stripe refund. Stripe then emails the customer (the address they had
+   when paying) for the bank account they paid from, and pays it; the refund shows *Waiting*
+   until then. Customers who log in with LINE only have no email, so staff pay them back by
+   cash or bank transfer and record that instead. Refunds come out of the Stripe balance.
+7. Ignore Stripe's "Setup guide" items *Choose how to accept payments*, *Create a
    product* and *Set up invoices*: this system creates the payments itself. Only
    **Verify your account** matters (needed for live mode).
 
@@ -142,10 +148,10 @@ test QR with a "Test payment" button; production refuses to take bookings to pay
 2. Switch the dashboard to **live mode** → Settings → Payment methods → PromptPay on.
 3. Live mode → Developers → API keys → **Create secret key** → *Building your own integration*
    → *Custom permissions*: **Payment Intents: Write**, **Payment Methods: Write**, **Payment
-   Method Configurations: Read**, everything else None. The key (`rk_live_…`) is shown once:
+   Method Configurations: Read**, **Refunds: Write** (staff refunds), everything else None. The key (`rk_live_…`) is shown once:
    keep it in a password manager. If a payment or *Test connection* reports a missing
    permission, add just that one to the key.
-   Live mode → Webhooks → Add destination, same 3 events, URL of **staging**:
+   Live mode → Webhooks → Add destination, same 5 events, URL of **staging**:
    `https://api-staging.pnpickleballclub.com/api/webhooks/stripe` → copy its `whsec_…`.
 4. Staging → Integrations: paste the live secret key and the live `whsec_…` →
    **Test connection** must say `LIVE mode · … · TH · PromptPay: active`.

@@ -109,7 +109,7 @@ export type StaffDayBooking = {
   /** A walk-in recorded by mistake can still be undone by the person looking */
   canVoid: boolean
 }
-/** Money taken at the counter on that day (walk-ins, not cancelled). */
+/** Money taken at the counter on that day (walk-ins, not cancelled), less what was paid back from it. */
 export type CounterTotals = { cash: number; transfer: number; count: number }
 export type StaffDay = DayAvailability & { bookings: StaffDayBooking[]; counter: CounterTotals }
 export const WALKIN_METHODS = ['cash', 'transfer'] as const
@@ -138,6 +138,10 @@ export type BookingDto = {
   paymentMethod: string | null
   createdAt: string
   cancelReason: string | null
+  /** Staff's reason when the club cancelled it */
+  cancelNote: string | null
+  /** Money given back (newest first) */
+  refunds: CustomerRefund[]
   items: BookingItemDto[]
   /** First start time (UTC ISO) for sorting / countdowns */
   startsAt: string
@@ -163,6 +167,60 @@ export type BookingDto = {
   usedTicket: { id: string; code: string; hours: number } | null
   /** Ticket this booking was turned into */
   ticket: { id: string; code: string } | null
+}
+
+export type RefundStatus = 'pending' | 'succeeded' | 'failed'
+/** promptpay = back through Stripe (Stripe emails the customer for their bank account); cash / transfer = paid back by staff */
+export const REFUND_METHODS = ['promptpay', 'cash', 'transfer'] as const
+export type RefundMethod = (typeof REFUND_METHODS)[number]
+export type CustomerRefund = { amount: number; method: string; status: RefundStatus; createdAt: string }
+export type RefundDto = CustomerRefund & { id: string; provider: string; note: string | null; doneAt: string | null; by: string | null }
+
+/** Staff → Bookings list. */
+export type AdminBookingRow = {
+  id: string
+  code: string
+  status: BookingStatus
+  source: string
+  /** id is null for walk-ins */
+  customer: { id: string | null; name: string | null; phone: string | null; shortId: string | null }
+  startsAt: string | null
+  items: BookingItemDto[]
+  totalAmount: number
+  amountDue: number
+  paidAt: string | null
+  paymentMethod: string | null
+  receiptNo: string | null
+  cancelReason: string | null
+  /** THB given back (succeeded or still on its way) */
+  refunded: number
+}
+export const ADMIN_BOOKING_VIEWS = ['upcoming', 'past', 'cancelled', 'all'] as const
+export type AdminBookingView = (typeof ADMIN_BOOKING_VIEWS)[number]
+
+export type AdminPaymentDto = { id: string; provider: string; method: string; amount: number; status: string; testMode: boolean; paidAt: string | null; createdAt: string; bookingCode: string }
+export type AdminBookingDetail = {
+  row: AdminBookingRow
+  booking: BookingDto
+  customerEmail: string | null
+  note: string | null
+  cancelNote: string | null
+  cancelledAt: string | null
+  cancelledBy: string | null
+  createdBy: string | null
+  /** Payments of this booking and of the bookings it replaced (a change carries the money over) */
+  payments: AdminPaymentDto[]
+  refunds: RefundDto[]
+  /** Paid in total, minus refunds that did not fail */
+  refundable: number
+  /** Part of `refundable` that can go back through Stripe */
+  refundableOnline: number
+  /** Stripe asks for the bank account by email: without one, pay back by hand */
+  onlineNeedsEmail: boolean
+  canCancel: boolean
+  canRefund: boolean
+  /** Ticket hours that would be given back on cancelling */
+  ticketHoursBack: number
 }
 
 export type TicketStatus = 'active' | 'used' | 'expired'

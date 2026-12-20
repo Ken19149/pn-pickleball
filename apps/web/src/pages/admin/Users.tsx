@@ -10,6 +10,7 @@ import { LoginHistory } from '../../components/LoginHistory.tsx'
 import { useStepUp } from '../../components/StepUp.tsx'
 import { Alert, Badge, Button, Card, Field, PageTitle, Select, cx } from '../../components/ui.tsx'
 import { AuditList } from './Audit.tsx'
+import { MemberBookings } from './Bookings.tsx'
 import { Check, Star } from 'lucide-react'
 import { BackLink } from '../../components/BackLink.tsx'
 
@@ -200,6 +201,7 @@ export function UserDetail() {
         </Card>
       )}
 
+      {can('booking.manage') && <MemberBookings userId={u.id} />}
       <Card title={t('profile.history')}><LoginHistory rows={data.logins} /></Card>
       {audit.data && <Card title={t('admin.nav.audit')}><AuditList rows={audit.data.rows} /></Card>}
     </div>

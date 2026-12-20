@@ -21,6 +21,7 @@ import { audit } from './audit.ts'
 import { getRules, isOverlapError } from './booking.ts'
 import { ApiError } from './errors.ts'
 import { queueBookingNotification, notifyStaffOrphanedPayment } from './notify.ts'
+import { handleRefundEvent } from './refunds.ts'
 import { getSetting } from './settings.ts'
 
 export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'canceled'
@@ -349,6 +350,11 @@ export async function handleStripeWebhook(rawBody: string, signature: string | u
     event = await stripeFor(key).webhooks.constructEventAsync(rawBody, signature, secret)
   } catch {
     return 400
+  }
+  // A refund waits for the customer's bank account (Stripe emails them), then succeeds or fails.
+  if (event.type === 'refund.updated' || event.type === 'refund.failed') {
+    await handleRefundEvent(event.data.object as Stripe.Refund)
+    return 200
   }
   if (!event.type.startsWith('payment_intent.')) return 200
   const pi = event.data.object as Stripe.PaymentIntent

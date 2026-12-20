@@ -272,11 +272,14 @@ model Booking {
   cancelledAt   DateTime?
   cancelledById String?
   cancelReason  String?
+  /// Why staff cancelled it, in their words (shown to the customer)
+  cancelNote    String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   items         BookingItem[]
   payments      Payment[]
+  refunds       Refund[]
   notifications Notification[]
 
   @@index([userId, createdAt])
@@ -357,9 +360,39 @@ model Payment {
   /// PromptPay QR content (only while pending)
   qrData      String?
   testMode    Boolean   @default(false)
+  refunds     Refund[]
   /// Last time the status was asked from the provider (fallback when a webhook is late)
   checkedAt   DateTime?
   paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([bookingId])
+  @@index([status])
+}
+
+/// Money given back to a customer. "stripe" goes back through Stripe (Stripe emails the
+/// customer for the bank account they paid from); cash / transfer were paid back by staff.
+model Refund {
+  id          String    @id @default(cuid())
+  bookingId   String
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  /// The Stripe payment refunded (stripe / fake only)
+  paymentId   String?
+  payment     Payment?  @relation(fields: [paymentId], references: [id])
+  /// stripe | fake | manual
+  provider    String
+  /// Stripe Refund id
+  providerRef String?   @unique
+  /// promptpay | cash | transfer | test
+  method      String
+  /// THB
+  amount      Int
+  /// pending | succeeded | failed
+  status      String
+  note        String?
+  createdById String?
+  doneAt      DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

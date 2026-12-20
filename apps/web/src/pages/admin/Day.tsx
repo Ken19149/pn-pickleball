@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { addDays, bkkToday, fromInstant, localized, type Attendance, type Cell, type SlotSelection, type StaffDay, type StaffDayBooking, type WalkinMethod } from '@pnpb/shared'
 import { api } from '../../lib/api.ts'
 import { pickKey } from '../../lib/booking.ts'
@@ -10,6 +10,7 @@ import { useMe } from '../../lib/queries.ts'
 import { Alert, Badge, Button, Card, Field, PageTitle, cx } from '../../components/ui.tsx'
 import { Loading, timeCol } from '../Book.tsx'
 import { methodLabel } from '../Bookings.tsx'
+import { Sheet } from '../../components/Sheet.tsx'
 import { Banknote, Check, ChevronLeft, ChevronRight, Landmark, Phone, Undo2, UserCheck, UserX, X } from 'lucide-react'
 
 /** Staff: one day, all courts. Tap a booking to check in, tap free hours (today) to record a walk-in. */
@@ -236,36 +237,6 @@ function StatusBadge({ b }: { b: StaffDayBooking }) {
   return <Badge tone="blue">{t('staff.paid')}</Badge>
 }
 
-/** Native dialog: keeps the focus inside, closes with Esc. Bottom of the screen on phones. */
-function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
-  const { t } = useI18n()
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    if (d && !d.open) d.showModal()
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby="sheet-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        onClose()
-      }}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white p-0 text-gray-900 backdrop:bg-black/50 sm:m-auto sm:max-w-md sm:rounded-3xl"
-    >
-      <div className="flex flex-col gap-4 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h2 id="sheet-title" className="min-w-0 text-xl font-bold [overflow-wrap:anywhere]">{title}</h2>
-          <button onClick={onClose} aria-label={t('staff.close')} className="-m-2 shrink-0 rounded-xl p-2 hover:bg-gray-100"><X className="size-6" aria-hidden /></button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  )
-}
-
 function WalkinSheet({ slots, total, courtName, onClose, onDone, onFailed }: {
   slots: SlotSelection[]
   total: number
@@ -383,6 +354,9 @@ function BookingSheet({ b, date, name, court, onClose, onChanged }: { b: StaffDa
           </div>
         ))}
       </dl>
+      {me?.permissions.includes('booking.manage') && (
+        <Link to={`/admin/bookings/${b.bookingId}`} className="self-start font-medium text-brand-700 underline underline-offset-4">{t('admin.bookings.open')}</Link>
+      )}
       {b.customer.phone && (
         <a href={`tel:${b.customer.phone}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-brand-300 px-4 font-semibold text-brand-700"><Phone className="size-5" aria-hidden /> {b.customer.phone}</a>
       )}

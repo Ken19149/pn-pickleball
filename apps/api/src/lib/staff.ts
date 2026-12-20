@@ -36,11 +36,14 @@ const mayVoid = (b: { source: string; status: string; createdById: string | null
   (can(actor.role as Role, 'booking.manage') || (b.createdById === actor.id && now.getTime() - b.createdAt.getTime() <= VOID_MINUTES * 60_000))
 
 async function counterTotals(date: Ymd): Promise<CounterTotals> {
-  const rows = await prisma.payment.findMany({
-    where: { provider: 'manual', status: 'succeeded', paidAt: { gte: toInstant(date, 0), lt: toInstant(addDays(date, 1), 0) } },
-    select: { method: true, amount: true },
-  })
-  const sum = (method: WalkinMethod) => rows.filter((r) => r.method === method).reduce((n, r) => n + r.amount, 0)
+  const day = { gte: toInstant(date, 0), lt: toInstant(addDays(date, 1), 0) }
+  const [rows, back] = await Promise.all([
+    prisma.payment.findMany({ where: { provider: 'manual', status: 'succeeded', paidAt: day }, select: { method: true, amount: true } }),
+    // Money paid back by hand that day came out of the same till / account.
+    prisma.refund.findMany({ where: { provider: 'manual', status: 'succeeded', doneAt: day }, select: { method: true, amount: true } }),
+  ])
+  const sum = (method: WalkinMethod) =>
+    rows.filter((r) => r.method === method).reduce((n, r) => n + r.amount, 0) - back.filter((r) => r.method === method).reduce((n, r) => n + r.amount, 0)
   return { cash: sum('cash'), transfer: sum('transfer'), count: rows.length }
 }
 

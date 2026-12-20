@@ -23,12 +23,35 @@ const TONE: Record<BookingStatus, 'green' | 'amber' | 'gray' | 'red' | 'blue'> =
   ticket: 'blue',
 }
 
-function StatusBadge({ status }: { status: BookingStatus }) {
+export function StatusBadge({ status }: { status: BookingStatus }) {
   const { t } = useI18n()
   return <Badge tone={TONE[status]}>{t(`booking.status.${status}`)}</Badge>
 }
 
-function Items({ b }: { b: BookingDto }) {
+/** Money the club gave back for this booking. */
+function Refunds({ b }: { b: BookingDto }) {
+  const { t } = useI18n()
+  const f = useFormat()
+  const shown = b.refunds.filter((r) => r.status !== 'failed')
+  if (!shown.length) return null
+  return (
+    <Card title={t('booking.refunds')}>
+      <ul className="flex flex-col gap-2">
+        {shown.map((r, i) => (
+          <li key={i}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>{f.dateTime(r.createdAt)} · {r.method === 'promptpay' ? 'PromptPay' : methodLabel(t, r.method)}</span>
+              <span className="font-semibold">{f.baht(r.amount)}</span>
+            </div>
+            <p className="text-sm text-gray-800">{r.status === 'succeeded' ? t('booking.refund.done') : r.method === 'promptpay' ? t('msg.refund.stripeHint') : t('booking.refund.onItsWay')}</p>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+export function Items({ b }: { b: BookingDto }) {
   const { locale } = useI18n()
   const f = useFormat()
   return (
@@ -454,6 +477,8 @@ function BookingDetailInner() {
         <div className="flex flex-col gap-3">
           <PageTitle>{t(`booking.status.${b.status}`)}</PageTitle>
           {b.status === 'expired' && <Alert kind="warning">{t('booking.expiredHelp')}</Alert>}
+          {b.cancelReason === 'staff' && <Alert kind="warning">{t('booking.cancelledByClub', { reason: b.cancelNote || '—' })}</Alert>}
+          <Refunds b={b} />
           <Link to="/book" className="flex min-h-12 items-center justify-center rounded-xl bg-lime px-4 font-display font-bold text-brand-950">
             {t('booking.bookAgain')}
           </Link>

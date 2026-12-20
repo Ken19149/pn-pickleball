@@ -12,6 +12,7 @@ import { BackLink } from '../../components/BackLink.tsx'
 
 const NAV: { to: string; label: TextKey; perm: Permission }[] = [
   { to: '/admin/today', label: 'admin.nav.today', perm: 'schedule.view' },
+  { to: '/admin/bookings', label: 'admin.nav.bookings', perm: 'booking.manage' },
   { to: '/admin/schedule', label: 'admin.nav.schedule', perm: 'schedule.view' },
   { to: '/admin/pricing', label: 'admin.nav.pricing', perm: 'pricing.manage' },
   { to: '/admin/users', label: 'admin.nav.users', perm: 'customer.view' },

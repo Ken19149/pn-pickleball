@@ -15,6 +15,7 @@ import {
   toInstant,
   weekdayOf,
   type BookingDto,
+  type RefundStatus,
   type BookingRules,
   type Cell,
   type CourtDto,
@@ -26,7 +27,7 @@ import {
   type SlotSelection,
   type Ymd,
 } from '@pnpb/shared'
-import type { Booking, BookingItem, Court, Payment, Prisma, Promotion, Ticket } from '../generated/prisma/client.ts'
+import type { Booking, BookingItem, Court, Payment, Prisma, Promotion, Refund, Ticket } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { ApiError } from './errors.ts'
 
@@ -332,6 +333,7 @@ type BookingFull = Booking & {
   replacedBy: Pick<Booking, 'id' | 'code' | 'status'>[]
   ticket: Pick<Ticket, 'id' | 'code'> | null
   createdTicket: Pick<Ticket, 'id' | 'code'> | null
+  refunds: Refund[]
 }
 
 export async function bookingDto(b: BookingFull, rules?: BookingRules): Promise<BookingDto> {
@@ -354,6 +356,8 @@ export async function bookingDto(b: BookingFull, rules?: BookingRules): Promise<
     paymentMethod: b.paymentMethod,
     createdAt: b.createdAt.toISOString(),
     cancelReason: b.cancelReason,
+    cancelNote: b.cancelNote,
+    refunds: b.refunds.map((r) => ({ amount: r.amount, method: r.method, status: r.status as RefundStatus, createdAt: r.createdAt.toISOString() })),
     startsAt: first.toISOString(),
     canChangeUntil: new Date(first.getTime() - r.changeHoursBefore * 3_600_000).toISOString(),
     canTicketUntil: new Date(first.getTime() - r.ticketHoursBefore * 3_600_000).toISOString(),
@@ -395,4 +399,5 @@ export const bookingInclude = {
   replacedBy: { select: { id: true, code: true, status: true } },
   ticket: { select: { id: true, code: true } },
   createdTicket: { select: { id: true, code: true } },
+  refunds: { orderBy: { createdAt: 'desc' } },
 } as const

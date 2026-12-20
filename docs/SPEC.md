@@ -456,6 +456,6 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | M3 ✅ | Booking core | Courts, schedule, prices/promotions, availability grid, holds (staging; test payment only) |
 | M4 ✅ | Payments & notifications | PromptPay (Stripe), webhooks, receipts, LINE + email confirmation, LINE reminder (staging; needs Stripe keys) |
 | M4b ✅ | Changes & tickets | Customer changes date/time (pays difference), "play later" tickets, gift to a friend (staging) |
-| M5 ✅ | Staff tools | Today view, check-in, no-show, walk-in (built 2026-12-20, branch `m5-staff`; week view still open) |
-| M6 | Admin | Texts, pages, integrations, backups, staff management, dashboard |
+| M5 ✅ | Staff tools | Today view, check-in, no-show, walk-in (built 2026-12-20; week view still open) |
+| M6 🚧 | Admin | Texts, pages, integrations, backups, staff management, dashboard. Done (branch `m6-admin`): Bookings — search, cancel with reason, refunds (Stripe or by hand), member booking history |
 | M7 | Polish & launch | Rich menu, translations, large-font testing, UAT with Dad, go-live |

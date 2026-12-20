@@ -10,6 +10,8 @@ export const INTEGRATION_SETTINGS = [
   { key: 'email.from', group: 'email', secret: false, hint: 'PN Pickleball Club <no-reply@pnpickleballclub.com>' },
   { key: 'notify.confirmed.line', group: 'notifications', secret: false, boolean: true, default: 'true', hint: '' },
   { key: 'notify.confirmed.email', group: 'notifications', secret: false, boolean: true, default: 'true', hint: '' },
+  { key: 'notify.cancelled.line', group: 'notifications', secret: false, boolean: true, default: 'true', hint: '' },
+  { key: 'notify.cancelled.email', group: 'notifications', secret: false, boolean: true, default: 'true', hint: '' },
   { key: 'notify.reminder.line', group: 'notifications', secret: false, boolean: true, default: 'true', hint: '' },
   { key: 'notify.reminder.hours', group: 'notifications', secret: false, default: '2', hint: '1–48' },
   { key: 'security.operatorRequires2fa', group: 'security', secret: false, boolean: true, hint: '' },
