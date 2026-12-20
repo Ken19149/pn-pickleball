@@ -144,7 +144,8 @@ export async function startPayment(bookingId: string, userId: string) {
     created = await provider.createPromptPay({ bookingId, code: booking.code, amount: booking.amountDue, email, idempotencyKey: `pnpb-${env.PNPB_ENV}-${bookingId}-${attempts}` })
   } catch (err) {
     console.error('payments: could not create PromptPay QR', err)
-    throw new ApiError(502, 'PAYMENT_FAILED')
+    // Not 502/504: Cloudflare replaces those with its own page and the browser only sees a network error.
+    throw new ApiError(503, 'PAYMENT_FAILED')
   }
 
   try {
