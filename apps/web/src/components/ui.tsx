@@ -3,12 +3,14 @@ import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
-type BtnVariant = 'primary' | 'accent' | 'secondary' | 'danger' | 'line' | 'ghost'
+type BtnVariant = 'primary' | 'accent' | 'secondary' | 'danger' | 'destroy' | 'line' | 'ghost'
 const btn: Record<BtnVariant, string> = {
   primary: 'bg-brand-700 text-white hover:bg-brand-800 disabled:bg-gray-400',
   accent: 'bg-lime text-brand-950 hover:brightness-95 disabled:bg-gray-300',
   secondary: 'bg-white text-brand-900 border-2 border-brand-300 hover:bg-brand-50 hover:border-brand-400',
   danger: 'bg-white text-red-700 border-2 border-red-200 hover:bg-red-50 hover:border-red-300',
+  /** The final button of something that cannot be taken back */
+  destroy: 'bg-red-700 text-white hover:bg-red-800 disabled:bg-gray-400',
   line: 'bg-[#06C755] text-white hover:bg-[#05b14c]',
   ghost: 'text-brand-700 underline underline-offset-4 hover:text-brand-900',
 }

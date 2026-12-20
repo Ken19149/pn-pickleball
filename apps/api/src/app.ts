@@ -11,6 +11,8 @@ import { adminRoutes } from './routes/admin.ts'
 import { adminBookingRoutes } from './routes/admin-bookings.ts'
 import { adminContentRoutes } from './routes/admin-content.ts'
 import { adminDashboardRoutes } from './routes/admin-dashboard.ts'
+import { adminBackupRoutes } from './routes/admin-backups.ts'
+import { backupBusy } from './backup.ts'
 import { scheduleRoutes } from './routes/admin-schedule.ts'
 import { ticketRoutes } from './routes/tickets.ts'
 import { bookingRoutes } from './routes/bookings.ts'
@@ -36,6 +38,11 @@ export const app = new Hono()
       maxAge: 600,
     }),
   )
+  // While a backup is being restored the database is empty for a moment: everything waits.
+  .use('/api/*', async (_c, next) => {
+    if (backupBusy() === 'restore') throw new ApiError(503, 'MAINTENANCE')
+    await next()
+  })
   .get('/', (c) => c.json({ name: 'pnpb-api', env: env.PNPB_ENV, version: env.APP_VERSION }))
   .get('/health', async (c) => {
     let db = false
@@ -64,6 +71,7 @@ export const app = new Hono()
   .route('/api/admin', adminBookingRoutes)
   .route('/api/admin', adminContentRoutes)
   .route('/api/admin', adminDashboardRoutes)
+  .route('/api/admin', adminBackupRoutes)
   .route('/api/admin', adminRoutes)
 
 app.onError((err, c) => {

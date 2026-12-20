@@ -36,6 +36,9 @@ services:
     environment: &app-env
       DATABASE_URL: postgresql://pnpb:${POSTGRES_PASSWORD}@db:5432/pnpb
       APP_VERSION: ${IMAGE_TAG}
+    # Staff area → Backups: list, download, back up now, restore
+    volumes:
+      - ${PNPB_BACKUP_DIR:?}:/backups
     depends_on:
       db: { condition: service_healthy }
     healthcheck:

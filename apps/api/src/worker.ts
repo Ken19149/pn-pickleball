@@ -3,7 +3,7 @@
  * Nightly database backup; every minute: release unpaid holds (cancelling open PromptPay
  * QRs first) and queue reminders; every 10 s: send queued LINE / email messages.
  */
-import { createBackup, pruneBackups } from './backup.ts'
+import { createBackup, msUntilNextBackup, pruneBackups } from './backup.ts'
 import { expireHolds } from './lib/booking.ts'
 import { processNotifications, queueReminders } from './lib/notify.ts'
 import { expireHoldsWithPayments } from './lib/payments.ts'
@@ -14,14 +14,6 @@ import { startTextSync } from './lib/texts.ts'
 
 await startTextSync() // staff-edited texts for emails and LINE messages
 
-const BACKUP_HOUR_BANGKOK = 3 // 03:00 Asia/Bangkok (UTC+7, no DST)
-
-function msUntilNextBackup(now = new Date()) {
-  const next = new Date(now)
-  next.setUTCHours((BACKUP_HOUR_BANGKOK - 7 + 24) % 24, 0, 0, 0)
-  if (next <= now) next.setUTCDate(next.getUTCDate() + 1)
-  return next.getTime() - now.getTime()
-}
 
 let timer: NodeJS.Timeout | undefined
 

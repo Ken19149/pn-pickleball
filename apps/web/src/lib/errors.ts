@@ -2,6 +2,11 @@ import type { TextKey } from '@pnpb/shared'
 import { ApiErr } from './api.ts'
 
 const MAP: Record<string, TextKey> = {
+  BACKUP_BUSY: 'error.backupBusy',
+  BACKUP_FAILED: 'error.backupFailed',
+  RESTORE_FAILED: 'error.restoreFailed',
+  CONFIRM_MISMATCH: 'error.confirmMismatch',
+  MAINTENANCE: 'error.maintenance',
   NETWORK: 'error.network',
   UNAUTHENTICATED: 'error.unauthenticated',
   FORBIDDEN: 'error.forbidden',

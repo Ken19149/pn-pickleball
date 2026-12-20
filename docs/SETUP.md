@@ -198,6 +198,13 @@ How a deploy works: build image `pnpb-api:<commit>` → back up the database →
 migrations → start the new containers → wait for the health check. If the new version
 is not healthy within 2 minutes, the previous version is started again automatically.
 
+Backups can also be made, downloaded and restored in the staff area → **Backups** (admin,
+fresh 2FA code, type the environment's name to restore). A restore there empties the
+database, loads the file, then runs the migrations, so a backup from an older version
+loads too; if loading fails, the safety backup taken just before is put back. The
+`./pnpb restore` command uses `pg_restore --clean` and cannot load a backup from before a
+migration that added a table: use the staff page for those.
+
 Migrations are **not** undone by a rollback. Write migrations so the previous version
 still works with the new schema (add columns/tables first, remove old ones in a later
 release). The pre-deploy backup is there if something goes badly wrong.
@@ -223,3 +230,7 @@ cp apps/api/.env.example apps/api/.env
 pnpm --filter @pnpb/api db:deploy
 pnpm dev                         # API :3000, web :5173
 ```
+
+Backend tests: `pnpm --filter @pnpb/api test`. The backup tests need `pg_dump` /
+`pg_restore` version 17 on the PATH (they are in the API image; locally install
+`postgresql-client-17`); without them those tests are skipped.
