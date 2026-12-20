@@ -266,21 +266,25 @@ async function stripeStatus(): Promise<{ ok: boolean; message: string }> {
   const mode = /^(sk|rk)_test_/.test(key) ? 'TEST mode' : 'LIVE mode'
   try {
     const stripe = stripeFor(key)
-    const acct = await stripe.accounts.retrieveCurrent()
+    // A restricted key (rk_…) may not be allowed to read the account; payments work without it.
+    const acct = await stripe.accounts.retrieveCurrent().catch((err: { statusCode?: number }) => {
+      if (err.statusCode === 403) return null
+      throw err
+    })
     // A normal (non-Connect) account has no capabilities list: what counts is the
     // default payment method configuration (Stripe → Settings → Payment methods).
     const configs = await stripe.paymentMethodConfigurations.list({ limit: 20 })
     const pp = (configs.data.find((c) => c.is_default) ?? configs.data[0])?.promptpay
     const promptpay = pp
       ? !pp.available ? 'not available' : pp.display_preference.value === 'on' ? 'active' : 'turned off'
-      : (acct.capabilities?.promptpay_payments ?? 'not available')
-    const name = acct.settings?.dashboard?.display_name || acct.business_profile?.name || acct.id
+      : (acct?.capabilities?.promptpay_payments ?? 'not available')
+    const name = acct ? `${acct.settings?.dashboard?.display_name || acct.business_profile?.name || acct.id} · ${acct.country}` : 'restricted key'
     const problems = [
-      acct.country !== 'TH' && 'PromptPay needs a Stripe account in Thailand',
+      acct && acct.country !== 'TH' && 'PromptPay needs a Stripe account in Thailand',
       promptpay !== 'active' && `PromptPay is ${promptpay} (Stripe → Settings → Payment methods)`,
       !webhook && 'webhook signing secret is not set',
     ].filter(Boolean)
-    return { ok: !problems.length, message: `${mode} · ${name} · ${acct.country} · PromptPay: ${promptpay}${problems.length ? ` — ${problems.join('; ')}` : ''}` }
+    return { ok: !problems.length, message: `${mode} · ${name} · PromptPay: ${promptpay}${problems.length ? ` — ${problems.join('; ')}` : ''}` }
   } catch (err) {
     return { ok: false, message: `${mode} · Stripe rejected the key: ${err instanceof Error ? err.message : err}` }
   }

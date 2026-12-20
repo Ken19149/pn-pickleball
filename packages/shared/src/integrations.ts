@@ -4,7 +4,7 @@ export const INTEGRATION_SETTINGS = [
   { key: 'line.channelSecret', group: 'line', secret: true, hint: 'LINE Login channel → Basic settings → Channel secret' },
   { key: 'line.liffId', group: 'line', secret: false, hint: 'LINE Login channel → LIFF → LIFF ID (e.g. 1234567890-AbCdEfGh)' },
   { key: 'line.messagingToken', group: 'line', secret: true, hint: 'Messaging API channel → Messaging API → Channel access token (long-lived) → Issue' },
-  { key: 'stripe.secretKey', group: 'payments', secret: true, hint: 'Stripe → Developers → API keys → Secret key (sk_test_… on staging, sk_live_… on production)' },
+  { key: 'stripe.secretKey', group: 'payments', secret: true, hint: 'Stripe → Developers → API keys → Secret or restricted key (sk_test_… / rk_test_… on staging, sk_live_… / rk_live_… on production)' },
   { key: 'stripe.webhookSecret', group: 'payments', secret: true, hint: 'Stripe → Developers → Webhooks → your endpoint → Signing secret (whsec_…)' },
   { key: 'resend.apiKey', group: 'email', secret: true, hint: 'resend.com → API Keys (sending access)' },
   { key: 'email.from', group: 'email', secret: false, hint: 'PN Pickleball Club <no-reply@pnpickleballclub.com>' },

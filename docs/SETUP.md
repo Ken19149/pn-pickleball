@@ -140,7 +140,11 @@ test QR with a "Test payment" button; production refuses to take bookings to pay
    details, Thai ID and a Thai bank account in the same name for payouts. Live mode works
    only after this.
 2. Switch the dashboard to **live mode** → Settings → Payment methods → PromptPay on.
-3. Live mode → Developers → API keys → reveal the **secret key** (`sk_live_…`).
+3. Live mode → Developers → API keys → **Create secret key** → *Building your own integration*
+   → *Custom permissions*: **Payment Intents: Write**, **Payment Methods: Write**, **Payment
+   Method Configurations: Read**, everything else None. The key (`rk_live_…`) is shown once:
+   keep it in a password manager. If a payment or *Test connection* reports a missing
+   permission, add just that one to the key.
    Live mode → Webhooks → Add destination, same 3 events, URL of **staging**:
    `https://api-staging.pnpickleballclub.com/api/webhooks/stripe` → copy its `whsec_…`.
 4. Staging → Integrations: paste the live secret key and the live `whsec_…` →
