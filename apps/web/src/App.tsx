@@ -15,6 +15,7 @@ import { Audit } from './pages/admin/Audit.tsx'
 import { Texts } from './pages/admin/Texts.tsx'
 import { Dashboard } from './pages/admin/Dashboard.tsx'
 import { Backups } from './pages/admin/Backups.tsx'
+import { System } from './pages/admin/System.tsx'
 import { Pages } from './pages/admin/Pages.tsx'
 import { Integrations } from './pages/admin/Integrations.tsx'
 import { Day } from './pages/admin/Day.tsx'
@@ -61,6 +62,7 @@ export function App() {
           <Route path="audit" element={<Audit />} />
           <Route path="integrations" element={<Integrations />} />
           <Route path="backups" element={<Backups />} />
+          <Route path="system" element={<System />} />
         </Route>
       </Routes>
     </BrowserRouter>

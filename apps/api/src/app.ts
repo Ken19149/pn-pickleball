@@ -12,6 +12,7 @@ import { adminBookingRoutes } from './routes/admin-bookings.ts'
 import { adminContentRoutes } from './routes/admin-content.ts'
 import { adminDashboardRoutes } from './routes/admin-dashboard.ts'
 import { adminBackupRoutes } from './routes/admin-backups.ts'
+import { adminSystemRoutes } from './routes/admin-system.ts'
 import { backupBusy } from './backup.ts'
 import { scheduleRoutes } from './routes/admin-schedule.ts'
 import { ticketRoutes } from './routes/tickets.ts'
@@ -72,6 +73,7 @@ export const app = new Hono()
   .route('/api/admin', adminContentRoutes)
   .route('/api/admin', adminDashboardRoutes)
   .route('/api/admin', adminBackupRoutes)
+  .route('/api/admin', adminSystemRoutes)
   .route('/api/admin', adminRoutes)
 
 app.onError((err, c) => {

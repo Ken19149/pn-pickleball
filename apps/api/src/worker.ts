@@ -11,6 +11,7 @@ import { expireTickets } from './lib/tickets.ts'
 import { prisma } from './db.ts'
 import { env } from './env.ts'
 import { startTextSync } from './lib/texts.ts'
+import { beat } from './lib/heartbeat.ts'
 
 await startTextSync() // staff-edited texts for emails and LINE messages
 
@@ -24,8 +25,10 @@ function scheduleBackup() {
     try {
       await createBackup('scheduled')
       await pruneBackups()
+      await beat('job.backup')
     } catch (err) {
       console.error('worker: backup failed', err)
+      await beat('job.backup', err)
     }
     scheduleBackup()
   }, ms)
@@ -48,8 +51,10 @@ function every(ms: number, name: string, job: () => Promise<unknown>) {
     running = true
     try {
       await job()
+      await beat(`job.${name}`)
     } catch (err) {
       console.error(`worker: ${name} failed`, err)
+      await beat(`job.${name}`, err)
     } finally {
       running = false
     }

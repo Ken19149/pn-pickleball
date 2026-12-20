@@ -22,6 +22,7 @@ const NAV: { to: string; label: TextKey; perm: Permission }[] = [
   { to: '/admin/audit', label: 'admin.nav.audit', perm: 'audit.view' },
   { to: '/admin/integrations', label: 'admin.nav.integrations', perm: 'integrations.manage' },
   { to: '/admin/backups', label: 'admin.nav.backups', perm: 'backup.manage' },
+  { to: '/admin/system', label: 'admin.nav.system', perm: 'system.view' },
 ]
 
 /** Staff area. Mobile: horizontally scrollable tabs (work with large text). Desktop: sidebar. */

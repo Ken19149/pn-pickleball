@@ -449,3 +449,16 @@ model Page {
 
   @@id([slug, locale])
 }
+
+/// Last run of each background job / incoming webhook (Staff area → System status).
+model Heartbeat {
+  /// job.holds | job.reminders | job.notifications | job.tickets | job.backup | webhook.stripe
+  name        String    @id
+  lastAt      DateTime
+  lastOkAt    DateTime?
+  lastErrorAt DateTime?
+  lastError   String?
+  /// APP_VERSION of the process that wrote it
+  version     String?
+  updatedAt   DateTime  @updatedAt
+}
