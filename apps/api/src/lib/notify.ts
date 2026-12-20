@@ -12,7 +12,6 @@ import {
   fmtMinute,
   isLocale,
   isPlaceholderEmail,
-  text,
   type Locale,
   type Localized,
   type Role,
@@ -24,6 +23,7 @@ import { env } from '../env.ts'
 import { SendError, pushLine } from './line.ts'
 import { renderMail, sendMail } from './mail.ts'
 import { getSetting } from './settings.ts'
+import { serverText } from './texts.ts'
 
 export type NotifyEvent = 'booking.confirmed' | 'booking.changed' | 'booking.reminder' | 'booking.cancelled' | 'booking.refunded'
 /** Which on/off setting covers each event (a change uses the confirmation switches, a refund the cancellation ones). */
@@ -173,7 +173,7 @@ async function deliver(n: Notification): Promise<string | null> {
 const TAGS: Record<Locale, string> = { th: 'th-TH', en: 'en-GB', zh: 'zh-CN' }
 
 function details(b: FullBooking, locale: Locale) {
-  const t = (k: TextKey, v?: Record<string, string>) => text(locale, k, v)
+  const t = (k: TextKey, v?: Record<string, string>) => serverText(locale, k, v)
   const baht = (n: number) => t('common.baht', { amount: n.toLocaleString(TAGS[locale]) })
   const dateFmt = new Intl.DateTimeFormat(TAGS[locale], { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
   // A cancelled booking has given its courts back: still name what it was for.

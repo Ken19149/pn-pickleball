@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout.tsx'
 import { ComingSoon, Home } from './pages/Home.tsx'
+import { ContentPage } from './pages/ContentPage.tsx'
 import { ForgotPassword, Login, ResetPassword, Signup } from './pages/auth.tsx'
 import { Profile } from './pages/Profile.tsx'
 import { Book } from './pages/Book.tsx'
@@ -11,6 +12,8 @@ import { StepUpProvider } from './components/StepUp.tsx'
 import { AdminHome, AdminLayout } from './pages/admin/AdminLayout.tsx'
 import { UserDetail, Users } from './pages/admin/Users.tsx'
 import { Audit } from './pages/admin/Audit.tsx'
+import { Texts } from './pages/admin/Texts.tsx'
+import { Pages } from './pages/admin/Pages.tsx'
 import { Integrations } from './pages/admin/Integrations.tsx'
 import { Day } from './pages/admin/Day.tsx'
 import { AdminBookingDetailPage, AdminBookings } from './pages/admin/Bookings.tsx'
@@ -36,6 +39,9 @@ export function App() {
           <Route path="reset-password" element={<ResetPassword />} />
           <Route path="profile" element={<StepUpProvider><Profile /></StepUpProvider>} />
           <Route path="staff/security" element={<StaffSecurity />} />
+          <Route path="rules" element={<ContentPage slug="rules" />} />
+          <Route path="privacy" element={<ContentPage slug="privacy" />} />
+          <Route path="terms" element={<ContentPage slug="terms" />} />
           <Route path="*" element={<ComingSoon />} />
         </Route>
         <Route path="admin" element={<AdminLayout />}>
@@ -47,6 +53,8 @@ export function App() {
           <Route path="pricing" element={<Pricing />} />
           <Route path="users" element={<Users />} />
           <Route path="users/:id" element={<UserDetail />} />
+          <Route path="texts" element={<Texts />} />
+          <Route path="pages" element={<Pages />} />
           <Route path="audit" element={<Audit />} />
           <Route path="integrations" element={<Integrations />} />
         </Route>

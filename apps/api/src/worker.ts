@@ -10,6 +10,9 @@ import { expireHoldsWithPayments } from './lib/payments.ts'
 import { expireTickets } from './lib/tickets.ts'
 import { prisma } from './db.ts'
 import { env } from './env.ts'
+import { startTextSync } from './lib/texts.ts'
+
+await startTextSync() // staff-edited texts for emails and LINE messages
 
 const BACKUP_HOUR_BANGKOK = 3 // 03:00 Asia/Bangkok (UTC+7, no DST)
 

@@ -16,6 +16,8 @@ const NAV: { to: string; label: TextKey; perm: Permission }[] = [
   { to: '/admin/schedule', label: 'admin.nav.schedule', perm: 'schedule.view' },
   { to: '/admin/pricing', label: 'admin.nav.pricing', perm: 'pricing.manage' },
   { to: '/admin/users', label: 'admin.nav.users', perm: 'customer.view' },
+  { to: '/admin/pages', label: 'admin.nav.pages', perm: 'content.manage' },
+  { to: '/admin/texts', label: 'admin.nav.texts', perm: 'content.manage' },
   { to: '/admin/audit', label: 'admin.nav.audit', perm: 'audit.view' },
   { to: '/admin/integrations', label: 'admin.nav.integrations', perm: 'integrations.manage' },
 ]

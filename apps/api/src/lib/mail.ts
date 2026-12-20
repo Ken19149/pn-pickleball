@@ -1,4 +1,5 @@
-import { DEFAULT_LOCALE, isPlaceholderEmail, text, type Locale, type TextKey } from '@pnpb/shared'
+import { DEFAULT_LOCALE, isPlaceholderEmail, type Locale, type TextKey } from '@pnpb/shared'
+import { serverText } from './texts.ts'
 import { getSetting } from './settings.ts'
 import { env } from '../env.ts'
 
@@ -41,7 +42,7 @@ export function renderMail(opts: {
   footerKey?: TextKey
 }): Omit<Mail, 'to'> {
   const locale = (opts.locale || DEFAULT_LOCALE) as Locale
-  const t = (k: TextKey, v?: Record<string, string>) => text(locale, k, v)
+  const t = (k: TextKey, v?: Record<string, string>) => serverText(locale, k, v)
   const subject = t(opts.subjectKey, opts.subjectVars)
   const lines = opts.lines ?? []
   const paras = opts.paragraphs.map((p) => t(p.key, p.vars))

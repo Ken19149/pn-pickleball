@@ -38,3 +38,17 @@ export function text(
   }
   return key
 }
+
+/** Text overrides from the database, per language (only the keys that were changed). */
+export type TextOverrides = Partial<Record<Locale, Partial<Texts>>>
+
+/** `{name}` placeholders in a text. */
+export const placeholdersOf = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))]
+
+/** Placeholders a translation may use: the ones in any shipped language of that key. */
+export function allowedPlaceholders(key: TextKey): string[] {
+  return [...new Set(LOCALES.flatMap((l) => placeholdersOf(DEFAULT_TEXTS[l][key] ?? '')))]
+}
+
+/** Admin "Texts" row after edits. */
+export type AdminTextOverride = { locale: Locale; key: TextKey; value: string; updatedAt: string; updatedBy: string | null }

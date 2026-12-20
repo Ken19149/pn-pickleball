@@ -1,7 +1,19 @@
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react'
-import { DEFAULT_LOCALE, addDays, fmtMinute, isLocale, text, type Locale, type TextKey } from '@pnpb/shared'
+import { useQuery } from '@tanstack/react-query'
+import { DEFAULT_LOCALE, addDays, fmtMinute, isLocale, text, type Locale, type TextKey, type TextOverrides } from '@pnpb/shared'
+import { api } from './api.ts'
 
-// Shipped defaults for now; M6 adds admin overrides fetched from the API.
+// Texts shipped with the code, with the ones staff changed (Staff area → Texts) on top.
+// The last copy is kept on the device so a page does not flash the old text while loading.
+const CACHE = 'text-overrides'
+function cached(): TextOverrides {
+  try {
+    return (JSON.parse(localStorage.getItem(CACHE) ?? 'null') as { overrides?: TextOverrides } | null)?.overrides ?? {}
+  } catch {
+    return {}
+  }
+}
+export const TEXTS_QUERY = ['texts'] as const
 type T = (key: TextKey, vars?: Record<string, string | number>) => string
 type I18n = { locale: Locale; setLocale: (l: Locale) => void; t: T; chosen: boolean }
 const Ctx = createContext<I18n | null>(null)
@@ -18,7 +30,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setChosen(true)
     setLocaleState(l)
   }, [])
-  const t: T = useCallback((key, vars) => text(locale, key, vars), [locale])
+  const { data } = useQuery({
+    queryKey: TEXTS_QUERY,
+    queryFn: async () => {
+      const r = await api<{ version: string; overrides: TextOverrides }>('/api/public/texts')
+      localStorage.setItem(CACHE, JSON.stringify(r))
+      return r.overrides
+    },
+    initialData: cached,
+    initialDataUpdatedAt: 0, // fetch fresh texts once on start
+    staleTime: 5 * 60_000,
+  })
+  const t: T = useCallback((key, vars) => text(locale, key, vars, data), [locale, data])
   return <Ctx value={{ locale, setLocale, t, chosen }}>{children}</Ctx>
 }
 

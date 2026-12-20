@@ -424,3 +424,28 @@ model Notification {
   @@unique([bookingId, event, channel])
   @@index([status, sendAfter])
 }
+
+// ------------------------------------------------------------------ content (SPEC §11)
+
+/// A UI text changed from Staff area → Texts. Without a row the text shipped with the code is used.
+model TextOverride {
+  locale    String
+  key       String
+  value     String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+
+  @@id([locale, key])
+}
+
+/// Content page (Rules, Privacy, Terms) in one language. Body is simple Markdown.
+model Page {
+  slug      String
+  locale    String
+  title     String
+  body      String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+
+  @@id([slug, locale])
+}

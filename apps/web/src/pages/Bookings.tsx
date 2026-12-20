@@ -327,7 +327,8 @@ function PayStart({ b, onPay, busy }: { b: BookingDto; onPay: () => void; busy: 
   if (cfg && !cfg.payments) return <Alert kind="warning">{t('pay.unavailable')}</Alert>
   return (
     <Card>
-      <p className="mb-3 text-gray-900">{t('book.policy')}</p>
+      <p className="mb-1 text-gray-900">{t('book.policy')}</p>
+      <Link to="/rules" className="mb-3 inline-block font-medium text-brand-700 underline underline-offset-4">{t('page.readRules')}</Link>
       <label className="mb-4 flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border-2 border-line bg-brand-50 p-3">
         <input type="checkbox" className="mt-1 size-6 shrink-0 accent-brand-700" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         <span className="font-medium">{t('pay.agree')}</span>

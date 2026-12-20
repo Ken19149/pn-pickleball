@@ -9,6 +9,7 @@ import { ApiError } from './lib/errors.ts'
 import { loadSession } from './middleware.ts'
 import { adminRoutes } from './routes/admin.ts'
 import { adminBookingRoutes } from './routes/admin-bookings.ts'
+import { adminContentRoutes } from './routes/admin-content.ts'
 import { scheduleRoutes } from './routes/admin-schedule.ts'
 import { ticketRoutes } from './routes/tickets.ts'
 import { bookingRoutes } from './routes/bookings.ts'
@@ -60,6 +61,7 @@ export const app = new Hono()
   .route('/api/me', meRoutes)
   .route('/api/admin', scheduleRoutes)
   .route('/api/admin', adminBookingRoutes)
+  .route('/api/admin', adminContentRoutes)
   .route('/api/admin', adminRoutes)
 
 app.onError((err, c) => {

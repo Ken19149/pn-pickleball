@@ -439,9 +439,10 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | 4 | Shopee/Lazada, Google Maps, social media links | Dad |
 | 5 | Logo, brand colours, court photos | Dad / Ken |
 | 6 | Contact phone shown in the app; LINE OA ID | Dad |
+| 7b | Rules page: draft at `/rules` (club rules such as shoes are a guess) — check and save in Staff area → Pages | Dad |
 | 7 | Confirm with Panupun the defaults now built (§6): customer converts to ticket until 24 h before; ticket = hours worth what was paid, difference paid on dearer times, no money back on cheaper; partial use; one-time gift link | Dad |
 | 8 | Resend: verify `pnpickleballclub.com` for sending email | Ken |
-| 9 | Privacy policy + terms pages (needed for LINE email permission and Facebook login) | Ken / Dad |
+| 9 | Privacy policy + terms pages (needed for LINE email permission and Facebook login): drafts are at `/privacy` and `/terms` — check, edit in Staff area → Pages, save | Ken / Dad |
 | 10 | Cloudflare → Rules → Managed Transforms → "Add visitor location headers" (city in login history) | Ken |
 
 ---
@@ -457,5 +458,5 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | M4 ✅ | Payments & notifications | PromptPay (Stripe), webhooks, receipts, LINE + email confirmation, LINE reminder (staging; needs Stripe keys) |
 | M4b ✅ | Changes & tickets | Customer changes date/time (pays difference), "play later" tickets, gift to a friend (staging) |
 | M5 ✅ | Staff tools | Today view, check-in, no-show, walk-in (built 2026-12-20; week view still open) |
-| M6 🚧 | Admin | Texts, pages, integrations, backups, staff management, dashboard. Done (branch `m6-admin`): Bookings — search, cancel with reason, refunds (Stripe or by hand), member booking history |
+| M6 🚧 | Admin | Texts, pages, integrations, backups, staff management, dashboard. Done (branch `m6-admin`): Bookings — search, cancel with reason, refunds (Stripe or by hand), member booking history; Texts (any UI / LINE / email text, per language); Pages — Rules, Privacy, Terms (`/rules`, `/privacy`, `/terms`, drafts shipped, booking settings filled in) |
 | M7 | Polish & launch | Rich menu, translations, large-font testing, UAT with Dad, go-live |

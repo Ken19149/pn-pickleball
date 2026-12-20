@@ -100,6 +100,11 @@ export function Layout() {
       <footer className="border-t-4 border-lime bg-brand-950 text-white/85 print:hidden">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm">
           <span>© PN Pickleball Club</span>
+          <nav className="flex flex-wrap gap-x-4 gap-y-1" aria-label={t('page.footerNav')}>
+            <Link to="/rules" className="underline underline-offset-4 hover:text-white">{t('page.rules')}</Link>
+            <Link to="/privacy" className="underline underline-offset-4 hover:text-white">{t('page.privacy')}</Link>
+            <Link to="/terms" className="underline underline-offset-4 hover:text-white">{t('page.terms')}</Link>
+          </nav>
           {me?.isStaff && (
             <Link to="/admin" className="font-semibold text-lime underline underline-offset-4">
               {t('nav.staff')} <ArrowRight className="inline size-4" aria-hidden />
