@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs'
 import { Readable } from 'node:stream'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { backupFile, backupNow, backupsOverview, restoreBackup } from '../backup.ts'
+import { backupFile, backupNow, backupsOverview, fetchFromOffsite, restoreBackup, syncOffsiteNow } from '../backup.ts'
 import { env } from '../env.ts'
 import { audit } from '../lib/audit.ts'
 import { ApiError } from '../lib/errors.ts'
@@ -20,8 +20,23 @@ export const adminBackupRoutes = new Hono<AppEnv>()
   })
   .post('/backups', async (c) => {
     const b = await backupNow()
-    await audit({ actorId: currentUser(c).id, action: 'backup.create', entity: 'backup', entityId: b.name, after: { size: b.size }, ip: requestInfo(c.req.raw.headers).ip })
-    return c.json({ name: b.name, size: b.size })
+    await audit({ actorId: currentUser(c).id, action: 'backup.create', entity: 'backup', entityId: b.name, after: { offsite: b.offsite }, ip: requestInfo(c.req.raw.headers).ip })
+    return c.json(b)
+  })
+  /** Copy what is missing to R2 now (the worker also does this every hour). */
+  .post('/backups/offsite/sync', async (c) => {
+    const r = await syncOffsiteNow()
+    if (!r) throw new ApiError(409, 'INVALID_STATE', 'Off-site copies are not set up')
+    if (r.copied.length || r.removed.length)
+      await audit({ actorId: currentUser(c).id, action: 'backup.offsite_sync', entity: 'backup', after: r, ip: requestInfo(c.req.raw.headers).ip })
+    return c.json(r)
+  })
+  /** A backup that is only in R2 → onto this server (then it can be downloaded or restored). */
+  .post('/backups/:name/fetch', async (c) => {
+    const name = c.req.param('name')
+    const r = await fetchFromOffsite(name)
+    await audit({ actorId: currentUser(c).id, action: 'backup.fetch', entity: 'backup', entityId: name, ip: requestInfo(c.req.raw.headers).ip })
+    return c.json(r)
   })
   .get('/backups/:name/download', requireStepUp, async (c) => {
     const name = c.req.param('name')

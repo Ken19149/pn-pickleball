@@ -86,7 +86,7 @@ function SettingRow({ row }: { row: Row }) {
   )
 }
 
-function TestButton({ service, label }: { service: 'line' | 'linebot' | 'email' | 'stripe'; label?: string }) {
+function TestButton({ service, label }: { service: 'line' | 'linebot' | 'email' | 'stripe' | 'r2'; label?: string }) {
   const { t } = useI18n()
   const [res, setRes] = useState<{ ok: boolean; message: string } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -164,6 +164,11 @@ export function Integrations() {
       <Card title={t('settings.group.email')}>
         {group('email')}
         <TestButton service="email" />
+      </Card>
+      <Card title={t('settings.group.backup')}>
+        <p className="mb-3 text-sm text-gray-700">{t('settings.r2.intro')}</p>
+        {group('backup')}
+        <TestButton service="r2" />
       </Card>
       <Card title={t('settings.group.security')}>{group('security')}</Card>
     </div>

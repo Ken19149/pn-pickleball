@@ -205,6 +205,41 @@ loads too; if loading fails, the safety backup taken just before is put back. Th
 `./pnpb restore` command uses `pg_restore --clean` and cannot load a backup from before a
 migration that added a table: use the staff page for those.
 
+### Off-site copies (Cloudflare R2)
+
+Backups on the VM are lost with the mini PC (fire, theft, disk failure), so each one is
+also copied to Cloudflare R2 (free up to 10 GB; the database is a few MB).
+
+1. Cloudflare dashboard → **R2 Object Storage** → **Create bucket**, e.g. `pnpb-backups`
+   (location: Asia-Pacific). One bucket can hold both environments: each goes in its
+   own folder (`prod/`, `staging/`).
+2. R2 → **Manage API tokens** → **Create Account API token**: permission **Object Read &
+   Write**, **apply to this bucket only**. Copy the Access Key ID and the Secret Access
+   Key (shown once) — straight into the next step, not into a chat or a file.
+3. Staff area → **Integrations** → *Off-site backups (Cloudflare R2)*: Account ID (R2
+   overview page), bucket name, Access Key ID, Secret Access Key → **Test connection**
+   (writes, lists and deletes a small test file). Do this in production and in staging.
+
+From then on the worker copies every backup that is not in R2 yet within the hour
+(nightly ones right after they are made, "Back up now" at once, pre-deploy and
+pre-restore ones on the next hourly run) and re-sends a copy that arrived incomplete.
+R2 applies the same 14 nightly + 8 weekly retention by itself: a backup deleted on the
+VM is **not** deleted in R2. Staff area → Backups shows which backups are in R2, and
+System status warns when copies are not set up or fail. The copies are not encrypted by
+us (R2 encrypts at rest); the bucket is private and the token reaches only that bucket.
+Optional: R2 → bucket → Settings → **Bucket lock rules** (e.g. 30 days) so that not even
+a stolen token can delete recent backups.
+
+**Starting again on a new server** (the old one is gone):
+
+1. Restore the `envs/` folder from the password manager first. With the same
+   `APP_MASTER_KEY`, the restored database can read its stored API keys (Stripe, LINE,
+   R2…); with a new one they must all be entered again.
+2. Run `setup.sh` (section 1), then log in as admin. An empty database has no admin yet:
+   create one with `./pnpb admin <env> create-owner` (section 4).
+3. Integrations → enter the R2 values again → Backups: the backups in R2 are listed as
+   *Only in R2* → **Copy to this server** on the newest one → **Restore**.
+
 Migrations are **not** undone by a rollback. Write migrations so the previous version
 still works with the new schema (add columns/tables first, remove old ones in a later
 release). The pre-deploy backup is there if something goes badly wrong.
@@ -233,4 +268,13 @@ pnpm dev                         # API :3000, web :5173
 
 Backend tests: `pnpm --filter @pnpb/api test`. The backup tests need `pg_dump` /
 `pg_restore` version 17 on the PATH (they are in the API image; locally install
-`postgresql-client-17`); without them those tests are skipped.
+`postgresql-client-17`); without them those tests are skipped. The off-site tests need
+an S3-compatible server standing in for R2, given as `R2_TEST_ENDPOINT` (key `testkey`,
+secret `testsecret123`); without it they are skipped. For example:
+
+```bash
+echo '{"identities":[{"name":"t","credentials":[{"accessKey":"testkey","secretKey":"testsecret123"}],"actions":["Admin","Read","Write","List"]}]}' > /tmp/s3.json
+docker run -d --rm --name pnpb-test-s3 -p 127.0.0.1:9100:8333 -v /tmp/s3.json:/s3.json:ro \
+  chrislusf/seaweedfs server -s3 -s3.config=/s3.json -volume.max=200 -master.volumeSizeLimitMB=64
+R2_TEST_ENDPOINT=http://127.0.0.1:9100 pnpm --filter @pnpb/api test
+```

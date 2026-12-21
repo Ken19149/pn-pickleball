@@ -49,7 +49,7 @@ export async function systemStatus(now = new Date()): Promise<SystemStatusDto> {
   const [db, heartbeats, backups, key, whsec, lineToken, lineId, resend, lastPayment, limit] = await Promise.all([
     database(),
     prisma.heartbeat.findMany({ orderBy: { name: 'asc' } }).catch(() => []),
-    backupsOverview(now).catch(() => null),
+    backupsOverview(now, { remote: false }).catch(() => null),
     getSetting('stripe.secretKey').catch(() => null),
     getSetting('stripe.webhookSecret').catch(() => null),
     getSetting('line.messagingToken').catch(() => null),
@@ -81,7 +81,12 @@ export async function systemStatus(now = new Date()): Promise<SystemStatusDto> {
       lastError: h.lastError,
       version: h.version,
     })),
-    backups: { lastAt: backups?.backups[0]?.at ?? null, diskFree: backups?.diskFree ?? null, diskTotal: backups?.diskTotal ?? null },
+    backups: {
+      lastAt: backups?.backups.find((b) => b.local)?.at ?? null,
+      diskFree: backups?.diskFree ?? null,
+      diskTotal: backups?.diskTotal ?? null,
+      offsite: backups ? { configured: backups.offsite.configured, lastOkAt: backups.offsite.lastOkAt, lastErrorAt: backups.offsite.lastErrorAt, lastError: backups.offsite.lastError } : null,
+    },
     line: { ...(line ?? empty(!!lineToken)), login: !!lineId },
     email: email ?? empty(!!resend),
     payments: {

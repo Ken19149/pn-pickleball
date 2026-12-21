@@ -26,7 +26,13 @@ export type SystemStatusDto = {
   db: { ok: boolean; ms: number; sizeBytes: number | null; version: string | null }
   /** Background jobs, written by the worker; webhook.stripe by the API */
   heartbeats: HeartbeatDto[]
-  backups: { lastAt: string | null; diskFree: number | null; diskTotal: number | null }
+  backups: {
+    lastAt: string | null
+    diskFree: number | null
+    diskTotal: number | null
+    /** Copies in Cloudflare R2 (the worker copies every hour) */
+    offsite: { configured: boolean; lastOkAt: string | null; lastErrorAt: string | null; lastError: string | null } | null
+  }
   line: ChannelStats & { login: boolean }
   email: ChannelStats
   payments: {

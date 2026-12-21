@@ -3,7 +3,7 @@
  * Nightly database backup; every minute: release unpaid holds (cancelling open PromptPay
  * QRs first) and queue reminders; every 10 s: send queued LINE / email messages.
  */
-import { createBackup, msUntilNextBackup, pruneBackups } from './backup.ts'
+import { createBackup, msUntilNextBackup, pruneBackups, syncOffsite } from './backup.ts'
 import { expireHolds } from './lib/booking.ts'
 import { processNotifications, queueReminders } from './lib/notify.ts'
 import { expireHoldsWithPayments } from './lib/payments.ts'
@@ -30,6 +30,7 @@ function scheduleBackup() {
       console.error('worker: backup failed', err)
       await beat('job.backup', err)
     }
+    await offsite()
     scheduleBackup()
   }, ms)
 }
@@ -42,6 +43,26 @@ if (process.argv[2] === 'backup') {
 
 console.log(`pnpb-worker (${env.PNPB_ENV}, ${env.APP_VERSION}) started`)
 scheduleBackup()
+
+/**
+ * Copy backups to R2 (if set up): after the nightly backup, every hour (picks up manual,
+ * pre-deploy and pre-restore backups, and retries), and a minute after start.
+ */
+let offsiteRunning = false
+async function offsite() {
+  if (offsiteRunning) return
+  offsiteRunning = true
+  try {
+    if (await syncOffsite()) await beat('job.offsite')
+  } catch (err) {
+    console.error('worker: off-site copy failed', err)
+    await beat('job.offsite', err)
+  } finally {
+    offsiteRunning = false
+  }
+}
+setTimeout(() => void offsite(), 60_000)
+setInterval(() => void offsite(), 3600_000)
 
 /** Run a job on an interval, never two runs of the same job at once. */
 function every(ms: number, name: string, job: () => Promise<unknown>) {

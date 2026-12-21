@@ -8,7 +8,25 @@ export type BackupDto = {
   kind: BackupKind
   at: string
   size: number
+  /** The file is on this server (false: only the off-site copy is left) */
+  local: boolean
+  /** A copy is in R2; null when off-site copies are not set up or R2 could not be reached */
+  offsite: boolean | null
 }
+
+/** Off-site copies in Cloudflare R2 */
+export type OffsiteStatus = {
+  configured: boolean
+  bucket: string | null
+  /** R2 could not be listed just now */
+  error: string | null
+  /** Last copy run that worked / failed (worker every hour, or from this page) */
+  lastOkAt: string | null
+  lastErrorAt: string | null
+  lastError: string | null
+}
+export type BackupNowResult = { name: string; offsite: 'copied' | 'failed' | 'off'; offsiteError?: string }
+export type OffsiteSyncResult = { copied: string[]; removed: string[] }
 
 export type BackupsDto = {
   env: string
@@ -23,6 +41,7 @@ export type BackupsDto = {
   diskTotal: number | null
   /** A backup or restore is running right now */
   running: 'backup' | 'restore' | null
+  offsite: OffsiteStatus
 }
 
 export type RestoreResult = { restored: string; safety: string }

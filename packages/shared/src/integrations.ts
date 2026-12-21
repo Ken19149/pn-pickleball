@@ -14,6 +14,10 @@ export const INTEGRATION_SETTINGS = [
   { key: 'notify.cancelled.email', group: 'notifications', secret: false, boolean: true, default: 'true', hint: '' },
   { key: 'notify.reminder.line', group: 'notifications', secret: false, boolean: true, default: 'true', hint: '' },
   { key: 'notify.reminder.hours', group: 'notifications', secret: false, default: '2', hint: '1–48' },
+  { key: 'r2.accountId', group: 'backup', secret: false, hint: 'Cloudflare dashboard → R2 Object Storage → Account details → Account ID' },
+  { key: 'r2.bucket', group: 'backup', secret: false, hint: 'R2 → Create bucket, e.g. pnpb-backups (one bucket can hold staging and production: each goes in its own folder)' },
+  { key: 'r2.accessKeyId', group: 'backup', secret: false, hint: 'R2 → Manage API tokens → Create Account API token → Object Read & Write, this bucket only → Access Key ID' },
+  { key: 'r2.secretAccessKey', group: 'backup', secret: true, hint: 'Shown once, on the same page as the Access Key ID → Secret Access Key' },
   { key: 'security.operatorRequires2fa', group: 'security', secret: false, boolean: true, hint: '' },
 ] as const
 

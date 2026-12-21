@@ -18,6 +18,7 @@ import { lineBotStatus } from '../lib/line.ts'
 import { stripeFor } from '../lib/payments.ts'
 import { requestInfo } from '../lib/request-info.ts'
 import { getSetting, integrationStatus, setSetting } from '../lib/settings.ts'
+import { testOffsite } from '../backup.ts'
 import { removeTwoFactor } from '../lib/two-factor.ts'
 import { currentUser, requirePermission, requireStepUp, requireUser, type AppEnv } from '../middleware.ts'
 
@@ -227,9 +228,10 @@ export const adminRoutes = new Hono<AppEnv>()
   })
 
   .post('/integrations/test', requirePermission('integrations.manage'), async (c) => {
-    const { service } = await readBody(c, z.object({ service: z.enum(['line', 'linebot', 'email', 'stripe']) }))
+    const { service } = await readBody(c, z.object({ service: z.enum(['line', 'linebot', 'email', 'stripe', 'r2']) }))
     if (service === 'linebot') return c.json(await lineBotStatus())
     if (service === 'stripe') return c.json(await stripeStatus())
+    if (service === 'r2') return c.json(await testOffsite())
     if (service === 'email') {
       const key = await getSetting('resend.apiKey')
       if (!key) return c.json({ ok: false, message: 'Resend API key is not set' })

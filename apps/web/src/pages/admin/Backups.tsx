@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { BackupDto, BackupKind, BackupsDto, RestoreResult, TextKey } from '@pnpb/shared'
+import type { BackupDto, BackupKind, BackupNowResult, BackupsDto, OffsiteSyncResult, RestoreResult, TextKey } from '@pnpb/shared'
+import { Link } from 'react-router'
 import { ApiErr, API_URL, api } from '../../lib/api.ts'
 import { errorKey } from '../../lib/errors.ts'
 import { useFormat, useI18n } from '../../lib/i18n.tsx'
@@ -8,7 +9,7 @@ import { queryClient } from '../../lib/queries.ts'
 import { Alert, Badge, Button, Card, Field, PageTitle } from '../../components/ui.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { useStepUp } from '../../components/StepUp.tsx'
-import { Download, HardDrive, History, Plus } from 'lucide-react'
+import { CloudCheck, CloudUpload, Download, HardDrive, HardDriveDownload, History, Plus } from 'lucide-react'
 
 const KIND: Record<BackupKind, { label: TextKey; tone: 'gray' | 'blue' | 'amber' }> = {
   scheduled: { label: 'backups.kind.scheduled', tone: 'gray' },
@@ -48,13 +49,40 @@ export function Backups() {
   const stale = lastAge == null || lastAge > DAY + 2 * 3_600_000
   const lowDisk = d.diskFree != null && d.diskTotal != null && (d.diskFree < 2e9 || d.diskFree / d.diskTotal < 0.1)
   const shown = all ? d.backups : d.backups.slice(0, SHOW)
+  const o = d.offsite
+  const offFailing = o.configured && !!o.lastErrorAt && (!o.lastOkAt || o.lastErrorAt > o.lastOkAt)
+
+  async function act(key: string, fn: () => Promise<string>) {
+    setBusy(key)
+    setMsg(null)
+    try {
+      setMsg({ kind: 'success', text: await fn() })
+      await refetch()
+    } catch (err) {
+      setMsg({ kind: 'error', text: err instanceof ApiErr && err.code === 'BACKUP_FAILED' && err.message ? `${t(errorKey(err))} ${err.message}` : t(errorKey(err)) })
+      await refetch()
+    } finally {
+      setBusy(null)
+    }
+  }
+  const copyNow = () =>
+    act('sync', async () => {
+      const r = await api<OffsiteSyncResult>('/api/admin/backups/offsite/sync', { method: 'POST' })
+      return r.copied.length ? t('backups.offsite.copied', { n: r.copied.length }) : t('backups.offsite.upToDate')
+    })
+  const fetchHere = (b: BackupDto) =>
+    act(b.name, async () => {
+      await api(`/api/admin/backups/${encodeURIComponent(b.name)}/fetch`, { method: 'POST' })
+      return t('backups.offsite.fetched', { at: f.dateTime(b.at) })
+    })
 
   async function backupNow() {
     setBusy('new')
     setMsg(null)
     try {
-      const r = await api<{ name: string; size: number }>('/api/admin/backups', { method: 'POST' })
-      setMsg({ kind: 'success', text: t('backups.made', { size: size(r.size, f.tag) }) })
+      const r = await api<BackupNowResult>('/api/admin/backups', { method: 'POST' })
+      if (r.offsite === 'failed') setMsg({ kind: 'error', text: t('backups.madeOffsiteFailed', { error: r.offsiteError ?? '' }) })
+      else setMsg({ kind: 'success', text: r.offsite === 'copied' ? t('backups.madeOffsite') : t('backups.made') })
       await refetch()
     } catch (err) {
       setMsg({ kind: 'error', text: t(errorKey(err)) })
@@ -94,6 +122,11 @@ export function Backups() {
       {/* full width, not inside the card: readable at 200 % text on a phone */}
       {stale && <Alert kind="warning">{t('backups.stale')}</Alert>}
       {lowDisk && <Alert kind="warning">{t('backups.lowDisk')}</Alert>}
+      {o.error ? (
+        <Alert kind="error">{t('backups.offsite.unreachable', { error: o.error })}</Alert>
+      ) : (
+        offFailing && <Alert kind="error">{t('backups.offsite.failing', { error: o.lastError ?? '' })}</Alert>
+      )}
 
       <Card>
         <dl className="flex flex-col gap-3">
@@ -111,18 +144,40 @@ export function Backups() {
               <dd className="flex items-center gap-2"><HardDrive className="size-4 shrink-0" aria-hidden />{t('backups.diskFree', { free: size(d.diskFree, f.tag), total: size(d.diskTotal, f.tag) })}</dd>
             </div>
           )}
+          <div>
+            <dt className="text-sm text-gray-800">{t('backups.offsite.title')}</dt>
+            <dd>
+              {!o.configured ? (
+                <>
+                  {t('system.notSetUp')} ·{' '}
+                  <Link to="/admin/integrations" className="font-medium text-brand-700 underline underline-offset-4">{t('backups.offsite.setUp')}</Link>
+                </>
+              ) : o.lastOkAt ? (
+                t('backups.offsite.lastOk', { at: f.dateTime(o.lastOkAt) })
+              ) : (
+                t('backups.offsite.never')
+              )}
+            </dd>
+          </div>
         </dl>
         <p className="mt-3 text-sm text-gray-800">{t('backups.keep', { daily: d.keepDaily, weekly: d.keepWeekly })}</p>
-        <Button className="mt-4" onClick={backupNow} loading={busy === 'new'} disabled={!!busy || !!d.running}>
-          <Plus className="size-5" aria-hidden /> {t('backups.now')}
-        </Button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button onClick={backupNow} loading={busy === 'new'} disabled={!!busy || !!d.running}>
+            <Plus className="size-5" aria-hidden /> {t('backups.now')}
+          </Button>
+          {o.configured && (
+            <Button variant="secondary" onClick={copyNow} loading={busy === 'sync'} disabled={!!busy || !!d.running}>
+              <CloudUpload className="size-5" aria-hidden /> {t('backups.offsite.copyNow')}
+            </Button>
+          )}
+        </div>
       </Card>
 
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
 
       <section aria-labelledby="backup-list">
         <h2 id="backup-list" className="mb-1 text-xl font-bold">{t('backups.list', { n: d.backups.length })}</h2>
-        <p className="mb-3 text-gray-800">{t('backups.offsite')}</p>
+        <p className="mb-3 text-gray-800">{o.configured ? t('backups.offsite.on', { bucket: o.bucket ?? '' }) : t('backups.offsite')}</p>
         {d.backups.length === 0 ? (
           <p className="text-gray-700">{t('backups.none')}</p>
         ) : (
@@ -133,14 +188,27 @@ export function Backups() {
                   <span className="font-semibold">{f.dateTime(b.at)}</span>
                   <Badge tone={KIND[b.kind].tone}>{t(KIND[b.kind].label)}</Badge>
                   <span className="text-sm text-gray-700 tabular-nums">{size(b.size, f.tag)}</span>
+                  {!b.local ? (
+                    <Badge tone="amber">{t('backups.offsite.only')}</Badge>
+                  ) : b.offsite ? (
+                    <Badge tone="green"><CloudCheck className="size-4" aria-hidden /> {t('backups.offsite.badge')}</Badge>
+                  ) : (
+                    b.offsite === false && <Badge>{t('backups.offsite.notYet')}</Badge>
+                  )}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
+                  {!b.local ? (
+                    <Button variant="secondary" className="min-h-11 px-3 py-1.5" onClick={() => fetchHere(b)} loading={busy === b.name} disabled={!!busy || !!d.running} aria-label={`${t('backups.offsite.fetch')} · ${f.dateTime(b.at)}`}>
+                      <HardDriveDownload className="size-4" aria-hidden /> {t('backups.offsite.fetch')}
+                    </Button>
+                  ) : (<>
                   <Button variant="secondary" className="min-h-11 px-3 py-1.5" onClick={() => download(b)} loading={busy === b.name} disabled={!!busy} aria-label={`${t('backups.download')} · ${f.dateTime(b.at)}`}>
                     <Download className="size-4" aria-hidden /> {t('backups.download')}
                   </Button>
                   <Button variant="danger" className="min-h-11 px-3 py-1.5" onClick={() => setRestoring(b)} disabled={!!busy} aria-label={`${t('backups.restore')} · ${f.dateTime(b.at)}`}>
                     <History className="size-4" aria-hidden /> {t('backups.restore')}
                   </Button>
+                  </>)}
                 </div>
               </li>
             ))}

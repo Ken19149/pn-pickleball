@@ -124,13 +124,31 @@ export function System() {
     const stale = !b.lastAt || now - ms(b.lastAt) > 26 * 3600_000
     const failing = job && ms(job.lastErrorAt) > ms(job.lastOkAt)
     const low = b.diskFree != null && b.diskTotal != null && (b.diskFree < 2e9 || b.diskFree / b.diskTotal < 0.1)
+    // Off-site copies: the worker copies every hour, so more than 3 h without a good run is a problem.
+    const o = b.offsite
+    const offFailing = !!o?.configured && ms(o.lastErrorAt) > ms(o.lastOkAt)
+    const offLate = !!o?.configured && !offFailing && (!o.lastOkAt || now - ms(o.lastOkAt) > 3 * 3600_000)
+    const offMissing = !!o && !o.configured
     rows.push({
       key: 'backups',
       title: t('admin.nav.backups'),
-      level: stale || failing ? 'error' : low ? 'warning' : 'ok',
-      problem: failing ? t('system.jobFailing', { error: job.lastError ?? '' }) : stale ? t('backups.stale') : low ? t('backups.lowDisk') : undefined,
+      level: stale || failing || offFailing ? 'error' : low || offLate || offMissing ? 'warning' : 'ok',
+      problem: failing
+        ? t('system.jobFailing', { error: job.lastError ?? '' })
+        : stale
+          ? t('backups.stale')
+          : offFailing
+            ? t('backups.offsite.failing', { error: o!.lastError ?? '' })
+            : low
+              ? t('backups.lowDisk')
+              : offLate
+                ? t('backups.offsite.late')
+                : offMissing
+                  ? t('backups.offsite.notSetUp')
+                  : undefined,
       lines: [
         b.lastAt ? t('system.backupLast', { at: when(b.lastAt) }) : t('system.backupNone'),
+        ...(o?.configured && o.lastOkAt ? [t('backups.offsite.lastOk', { at: when(o.lastOkAt) })] : []),
         ...(b.diskFree != null && b.diskTotal != null ? [t('backups.diskFree', { free: size(b.diskFree), total: size(b.diskTotal) })] : []),
         ...(isAdmin ? [<Link key="l" to="/admin/backups" className="font-medium text-brand-700 underline underline-offset-4">{t('admin.nav.backups')}</Link>] : []),
       ],
