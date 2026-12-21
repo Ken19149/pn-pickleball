@@ -807,4 +807,6 @@ export const en: Partial<Record<keyof typeof th, string>> = {
   "settings.r2.bucket": "R2 bucket name",
   "settings.r2.accessKeyId": "R2 Access Key ID",
   "settings.r2.secretAccessKey": "R2 Secret Access Key",
+  "admin.courts.deactivate": "Deactivate",
+  "admin.courts.activate": "Activate",
 }

@@ -154,7 +154,7 @@ function Promotions({ data, courts, manage }: { data: PricingData; courts: Court
                 {p.courtIds.length ? p.courtIds.map((id) => localized(courts.find((c) => c.id === id)?.name, locale)).join(', ') : t('common.allCourts')}
               </div>
               {manage && (
-                <div className="mt-2 flex gap-2">
+                <div className="mt-2 flex flex-wrap gap-2">
                   <Button variant="secondary" onClick={() => setEditing({ ...p, description: p.description ?? { th: '' } })}>{t('common.edit')}</Button>
                   <Button
                     variant="danger"
@@ -185,7 +185,7 @@ function Promotions({ data, courts, manage }: { data: PricingData; courts: Court
         >
           <LocalizedFields value={editing.name} onChange={(name) => setEditing({ ...editing, name })} labelKey="admin.promos.name" />
           <LocalizedFields value={editing.description ?? { th: '' }} onChange={(description) => setEditing({ ...editing, description })} labelKey="admin.promos.description" required={false} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={t('common.from')} type="date" required value={editing.startDate} onChange={(e) => setEditing({ ...editing, startDate: e.target.value })} />
             <Field label={t('common.to')} type="date" required min={editing.startDate} value={editing.endDate} onChange={(e) => setEditing({ ...editing, endDate: e.target.value })} />
             <Select label={t('admin.promos.type')} value={editing.type} onChange={(e) => setEditing({ ...editing, type: e.target.value as PromotionDto['type'] })}>
@@ -201,7 +201,7 @@ function Promotions({ data, courts, manage }: { data: PricingData; courts: Court
           </div>
           <fieldset>
             <legend className="mb-1 font-medium">{t('admin.promos.timeRange')}</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <TimeSelect label={t('common.from')} value={editing.startMinute} allowEmpty={t('admin.promos.anyTime')} onChange={(v) => setEditing({ ...editing, startMinute: v })} />
               <TimeSelect label={t('common.to')} value={editing.endMinute} allowEmpty={t('admin.promos.anyTime')} onChange={(v) => setEditing({ ...editing, endMinute: v })} />
             </div>

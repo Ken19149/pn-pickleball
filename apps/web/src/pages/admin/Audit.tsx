@@ -19,7 +19,7 @@ export function AuditList({ rows }: { rows: AuditRow[] }) {
         <li key={r.id} className="py-2.5">
           <div className="flex flex-wrap items-baseline gap-x-3">
             <span className="font-medium">{f.dateTime(r.at)}</span>
-            <code className="rounded bg-gray-100 px-1.5">{r.action}</code>
+            <code className="rounded bg-gray-100 px-1.5 [overflow-wrap:anywhere]">{r.action}</code>
             <span className="text-gray-800">
               {r.actor ? <Link className="underline" to={`/admin/users/${r.actor.id}`}>{r.actor.name} ({r.actor.shortId})</Link> : t('admin.audit.system')}
             </span>

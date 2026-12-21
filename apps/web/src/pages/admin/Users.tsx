@@ -132,7 +132,7 @@ export function UserDetail() {
           </form>
         ) : (
           <>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+            <dl className="grid grid-cols-1 gap-x-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-1.5 [&>dt]:mt-2 sm:[&>dt]:mt-0">
               <dt className="text-gray-700">{t('profile.phone')}</dt><dd>{u.phone ?? '—'}</dd>
               <dt className="text-gray-700">{t('auth.email')}</dt><dd className="break-all">{u.email ?? '—'}</dd>
               <dt className="text-gray-700">{t('profile.logins')}</dt><dd>{u.providers.map((p) => (p === 'credential' ? t('auth.email') : p === 'line' ? 'LINE' : p)).join(', ') || '—'}</dd>

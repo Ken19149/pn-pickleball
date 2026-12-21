@@ -90,15 +90,15 @@ function Courts({ data }: { data: ScheduleData }) {
       <p className="mb-3 text-gray-700">{t('admin.courts.hint')}</p>
       <ul className="flex flex-col gap-2">
         {data.courts.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-line p-3">
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-line p-2 sm:p-3">
             <span className="flex items-center gap-2">
-              <span className="font-semibold">{localized(c.name, locale)}</span>
+              <span className="font-semibold whitespace-nowrap">{localized(c.name, locale)}</span>
               {c.active ? <Badge tone="green">{t('common.active')}</Badge> : <Badge>{t('common.inactive')}</Badge>}
             </span>
-            <span className="flex gap-2">
-              <Button variant="secondary" onClick={() => start(c)}>{t('common.edit')}</Button>
-              <Button variant="secondary" onClick={() => void s.run(() => api(`/api/admin/schedule/courts/${c.id}`, { method: 'PATCH', json: { active: !c.active } }))}>
-                {c.active ? t('common.inactive') : t('common.active')}
+            <span className="flex flex-wrap gap-2">
+              <Button variant="secondary" className="px-3!" onClick={() => start(c)}>{t('common.edit')}</Button>
+              <Button variant="secondary" className="px-3!" onClick={() => void s.run(() => api(`/api/admin/schedule/courts/${c.id}`, { method: 'PATCH', json: { active: !c.active } }))}>
+                {c.active ? t('admin.courts.deactivate') : t('admin.courts.activate')}
               </Button>
             </span>
           </li>
@@ -197,7 +197,7 @@ function Overrides({ data }: { data: ScheduleData }) {
           void s.run(() => api(`/api/admin/schedule/overrides/${form.date}`, { method: 'PUT', json: { closed: form.closed, openMinute: form.closed ? null : form.openMinute, closeMinute: form.closed ? null : form.closeMinute, note: form.note || null } }))
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t('common.date')} type="date" min={data.today} required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
           <Select label={t('admin.overrides.title')} value={form.closed ? 'closed' : 'hours'} onChange={(e) => setForm({ ...form, closed: e.target.value === 'closed' })}>
             <option value="closed">{t('admin.overrides.closedAllDay')}</option>
@@ -259,7 +259,7 @@ function Blocks({ data, todayOnly }: { data: ScheduleData; todayOnly: boolean })
           if (ok) setForm((x) => ({ ...x, reason: '' }))
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Select label={t('admin.courts.title')} value={form.courtId} onChange={(e) => setForm({ ...form, courtId: e.target.value })}>
             <option value="">{t('common.allCourts')}</option>
             {data.courts.filter((c) => c.active).map((c) => (
@@ -294,7 +294,7 @@ function Rules({ data }: { data: ScheduleData }) {
           void s.run(() => api('/api/admin/schedule/rules', { method: 'PUT', json: r }))
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {num('daysAhead', t('admin.rules.daysAhead'))}
           {num('holdMinutes', t('admin.rules.holdMinutes'))}
           {num('maxHoursPerBooking', t('admin.rules.maxHours'))}

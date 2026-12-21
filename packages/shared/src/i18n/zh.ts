@@ -807,4 +807,6 @@ export const zh: Partial<Record<keyof typeof th, string>> = {
   "settings.r2.bucket": "R2 存储桶名称",
   "settings.r2.accessKeyId": "R2 Access Key ID",
   "settings.r2.secretAccessKey": "R2 Secret Access Key",
+  "admin.courts.deactivate": "停用",
+  "admin.courts.activate": "启用",
 }

@@ -806,4 +806,6 @@ export const th = {
   "settings.r2.bucket": "ชื่อบักเก็ต R2",
   "settings.r2.accessKeyId": "R2 Access Key ID",
   "settings.r2.secretAccessKey": "R2 Secret Access Key",
+  "admin.courts.deactivate": "ปิดใช้งาน",
+  "admin.courts.activate": "เปิดใช้งาน",
 } as const

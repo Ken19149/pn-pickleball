@@ -66,7 +66,7 @@ export function Dashboard() {
       {/* Money */}
       <section aria-labelledby="money" className="flex flex-col gap-2">
         <h2 id="money" className="text-xl font-bold">{t('dash.money')}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <MoneyCard title={t('dash.thisWeek')} m={d.money.week} before={d.money.lastWeek} beforeLabel={t('dash.lastWeek')} />
           <MoneyCard title={t('dash.thisMonth')} m={d.money.month} before={d.money.lastMonth} beforeLabel={t('dash.lastMonth')} />
         </div>
