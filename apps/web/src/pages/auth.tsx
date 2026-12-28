@@ -2,11 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { WEB_URL } from '../lib/api.ts'
 import { authClient } from '../lib/auth-client.ts'
-import { errorKey } from '../lib/errors.ts'
+import { errorKey, lineErrorKey } from '../lib/errors.ts'
 import { useI18n } from '../lib/i18n.tsx'
 import { refreshMe, usePublicConfig } from '../lib/queries.ts'
 import { Centered } from '../components/Layout.tsx'
 import { Alert, Button, Divider, Field } from '../components/ui.tsx'
+import { BackLink } from '../components/BackLink.tsx'
 
 function LineButton({ callback = '/', divider }: { callback?: string; divider: string }) {
   const { t } = useI18n()
@@ -21,7 +22,7 @@ function LineButton({ callback = '/', divider }: { callback?: string; divider: s
       loading={loading}
       onClick={async () => {
         setLoading(true)
-        await authClient.signIn.social({ provider: 'line', callbackURL: WEB_URL + callback, errorCallbackURL: `${WEB_URL}/login?error=line` })
+        await authClient.signIn.social({ provider: 'line', callbackURL: WEB_URL + callback, errorCallbackURL: `${WEB_URL}/login` })
       }}
     >
       <svg viewBox="0 0 24 24" className="size-6" aria-hidden fill="currentColor">
@@ -78,13 +79,13 @@ export function Login() {
 
   return (
     <Centered>
-      <div className="overflow-hidden rounded-3xl border-2 border-brand-700 bg-white shadow-md">
+      <div className="overflow-hidden rounded-3xl border-2 border-brand-300 bg-white shadow-md">
         <div className="brand-header px-5 py-4 text-white">
           <h1 className="text-2xl font-bold">{t('auth.login.title')}</h1>
           <p className="text-white/90">{t('auth.login.sub')}</p>
         </div>
         <div className="p-5">
-          {params.get('error') && <div className="mb-4"><Alert kind="error">{t('auth.error.line')}</Alert></div>}
+          {lineErrorKey(params.get('error')) && <div className="mb-4"><Alert kind="error">{t(lineErrorKey(params.get('error'))!)}</Alert></div>}
           <LineButton callback={next} divider={t('auth.orEmail')} />
           <form onSubmit={submit} className="flex flex-col gap-4">
             <Field label={t('auth.email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
@@ -110,7 +111,7 @@ export function Login() {
           </form>
         </div>
       </div>
-      <div className="mt-5 rounded-2xl border-2 border-dashed border-gray-500 bg-white p-4 text-center">
+      <div className="mt-5 rounded-2xl border-2 border-dashed border-brand-300 bg-white p-4 text-center">
         <p className="text-gray-800">{t('auth.noAccount')}</p>
         <Link to="/signup" className="mt-2 inline-block text-lg font-bold text-brand-700 underline underline-offset-4">
           {t('auth.signup.link')}
@@ -163,10 +164,8 @@ export function Signup() {
 
   return (
     <Centered>
-      <Link to="/login" className="mb-3 inline-block font-medium text-brand-700 underline underline-offset-4">
-        ← {t('auth.backToLogin')}
-      </Link>
-      <div className="overflow-hidden rounded-3xl border-2 border-lime-dark bg-white shadow-md">
+      <BackLink to="/login" className="mb-3">{t('auth.backToLogin')}</BackLink>
+      <div className="overflow-hidden rounded-3xl border-2 border-lime-200 bg-white shadow-md">
         <div className="bg-lime px-5 py-4 text-brand-950">
           <p className="text-sm font-bold uppercase tracking-wide">{t('auth.signup.badge')}</p>
           <h1 className="text-2xl font-bold">{t('auth.signup.title')}</h1>

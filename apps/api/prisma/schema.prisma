@@ -32,11 +32,14 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  sessions    Session[]
-  accounts    Account[]
-  twoFactor   TwoFactor?
-  loginEvents LoginEvent[]
-  auditLogs   AuditLog[]   @relation("actor")
+  sessions      Session[]
+  accounts      Account[]
+  twoFactor     TwoFactor?
+  loginEvents   LoginEvent[]
+  auditLogs     AuditLog[]     @relation("actor")
+  bookings      Booking[]      @relation("bookingUser")
+  tickets       Ticket[]       @relation("ticketOwner")
+  notifications Notification[]
 
   @@index([role])
 }
@@ -144,4 +147,318 @@ model AuditLog {
 
   @@index([at])
   @@index([entity, entityId])
+}
+
+// ------------------------------------------------------------------ courts & schedule (SPEC §6)
+
+model Court {
+  id        Int      @id @default(autoincrement())
+  /// { th, en, zh }
+  name      Json
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  blocks CourtBlock[]
+  items  BookingItem[]
+}
+
+/// Weekly template. weekday 0 = Sunday … 6 = Saturday. Minutes after midnight (Bangkok); null = closed.
+model WeeklyHours {
+  weekday     Int  @id
+  openMinute  Int?
+  closeMinute Int?
+}
+
+/// Exceptions for a single date (Bangkok date).
+model DateOverride {
+  date        DateTime @id @db.Date
+  closed      Boolean  @default(false)
+  openMinute  Int?
+  closeMinute Int?
+  note        String?
+  updatedAt   DateTime @updatedAt
+}
+
+/// A court (or all courts when courtId is null) unavailable for a period.
+model CourtBlock {
+  id          String   @id @default(cuid())
+  courtId     Int?
+  court       Court?   @relation(fields: [courtId], references: [id])
+  startsAt    DateTime
+  endsAt      DateTime
+  reason      String
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([startsAt])
+}
+
+// ------------------------------------------------------------------ pricing (SPEC §7)
+
+/// Normal price per court per hour for a time range. weekdays empty = every day.
+model PriceBand {
+  id          Int   @id @default(autoincrement())
+  weekdays    Int[]
+  startMinute Int
+  endMinute   Int
+  price       Int
+  sortOrder   Int   @default(0)
+}
+
+model Promotion {
+  id          Int      @id @default(autoincrement())
+  /// { th, en, zh }
+  name        Json
+  description Json?
+  /// Bangkok dates, inclusive
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  /// empty = every day
+  weekdays    Int[]
+  startMinute Int?
+  endMinute   Int?
+  /// empty = all courts
+  courtIds    Int[]
+  /// amount = THB off per hour · fixed = price per hour · percent = % off
+  type        String
+  value       Int
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ------------------------------------------------------------------ bookings
+
+model Booking {
+  id            String    @id @default(cuid())
+  /// Short code shown to customers, e.g. BK-7K3Q9
+  code          String    @unique
+  /// Null only for walk-ins (no account); see guestName / guestPhone
+  userId        String?
+  user          User?     @relation("bookingUser", fields: [userId], references: [id])
+  guestName     String?
+  guestPhone    String?
+  createdById   String?
+  /// online | walkin | staff
+  source        String    @default("online")
+  /// held | confirmed | cancelled | expired | completed | no_show | changed | ticket
+  status        String
+  holdExpiresAt DateTime?
+  totalAmount   Int
+  paidAt        DateTime?
+  /// promptpay | cash | transfer | test
+  paymentMethod String?
+  /// Sequential receipt number (shown as R-000123), given when the booking is paid.
+  receiptNo     Int?      @unique
+  note          String?
+  /// Times the date/time was changed (carried over to the booking that replaces it)
+  changeCount   Int       @default(0)
+  /// This booking replaces an earlier one (change of date/time)
+  replacesId    String?
+  replaces      Booking?  @relation("bookingChange", fields: [replacesId], references: [id])
+  replacedBy    Booking[] @relation("bookingChange")
+  /// Value brought from the replaced booking or a ticket. amountDue = max(0, totalAmount − creditAmount)
+  creditAmount  Int       @default(0)
+  /// What is (or was) charged for this booking
+  amountDue     Int
+  /// Ticket hours used to pay for this booking
+  ticketId      String?
+  ticket        Ticket?   @relation("ticketUse", fields: [ticketId], references: [id])
+  ticketHours   Int       @default(0)
+  /// Set when this booking was turned into a ticket
+  createdTicket Ticket?   @relation("ticketSource")
+  cancelledAt   DateTime?
+  cancelledById String?
+  cancelReason  String?
+  /// Why staff cancelled it, in their words (shown to the customer)
+  cancelNote    String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  items         BookingItem[]
+  payments      Payment[]
+  refunds       Refund[]
+  notifications Notification[]
+
+  @@index([userId, createdAt])
+  @@index([status, holdExpiresAt])
+  @@index([replacesId])
+  @@index([ticketId])
+}
+
+/// "Play later": a paid booking turned into hours that can be used for any free time (SPEC §6).
+model Ticket {
+  id              String    @id @default(cuid())
+  /// Shown to customers, e.g. TK-7K3Q9
+  code            String    @unique
+  ownerId         String
+  owner           User      @relation("ticketOwner", fields: [ownerId], references: [id])
+  sourceBookingId String    @unique
+  sourceBooking   Booking   @relation("ticketSource", fields: [sourceBookingId], references: [id])
+  /// Court-hours and the THB paid for them
+  hours           Int
+  value           Int
+  remainingHours  Int
+  remainingValue  Int
+  /// active | used | expired
+  status          String    @default("active")
+  expiresAt       DateTime?
+  /// Open "give to a friend" link
+  giftToken       String?   @unique
+  giftCreatedAt   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  uses Booking[] @relation("ticketUse")
+
+  @@index([ownerId, status])
+}
+
+/// One court for one continuous time range. `active` mirrors held/confirmed so the
+/// database can refuse overlaps (exclusion constraint added in the migration SQL).
+model BookingItem {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  courtId   Int
+  court     Court    @relation(fields: [courtId], references: [id])
+  startsAt  DateTime
+  endsAt    DateTime
+  /// What the customer pays for this range, and the normal price before promotions
+  price     Int
+  basePrice Int
+  /// Per-hour breakdown: [{ start, price, basePrice, promotionId }]
+  breakdown Json
+  active    Boolean  @default(true)
+  /// here | no_show, marked by staff on the day (per item: a booking can span several days)
+  attendance     String?
+  attendanceAt   DateTime?
+  attendanceById String?
+
+  @@index([courtId, startsAt])
+  @@index([bookingId])
+}
+
+/// One payment attempt. A PromptPay QR is a Stripe PaymentIntent (provider "stripe");
+/// "fake" is the stand-in used on dev/staging without Stripe keys.
+model Payment {
+  id          String    @id @default(cuid())
+  bookingId   String
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  /// stripe | fake | manual
+  provider    String
+  /// Stripe PaymentIntent id
+  providerRef String?   @unique
+  /// promptpay | cash | transfer | test
+  method      String
+  /// THB
+  amount      Int
+  /// pending | succeeded | failed | canceled
+  status      String
+  /// PromptPay QR content (only while pending)
+  qrData      String?
+  testMode    Boolean   @default(false)
+  refunds     Refund[]
+  /// Last time the status was asked from the provider (fallback when a webhook is late)
+  checkedAt   DateTime?
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([bookingId])
+  @@index([status])
+}
+
+/// Money given back to a customer. "stripe" goes back through Stripe (Stripe emails the
+/// customer for the bank account they paid from); cash / transfer were paid back by staff.
+model Refund {
+  id          String    @id @default(cuid())
+  bookingId   String
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  /// The Stripe payment refunded (stripe / fake only)
+  paymentId   String?
+  payment     Payment?  @relation(fields: [paymentId], references: [id])
+  /// stripe | fake | manual
+  provider    String
+  /// Stripe Refund id
+  providerRef String?   @unique
+  /// promptpay | cash | transfer | test
+  method      String
+  /// THB
+  amount      Int
+  /// pending | succeeded | failed
+  status      String
+  note        String?
+  createdById String?
+  doneAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([bookingId])
+  @@index([status])
+}
+
+/// Outgoing LINE / email messages, sent by the worker (retries with back-off).
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingId String?
+  booking   Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  /// booking.confirmed | booking.reminder
+  event     String
+  /// line | email
+  channel   String
+  /// pending | sent | failed | skipped
+  status    String    @default("pending")
+  attempts  Int       @default(0)
+  error     String?
+  /// LINE X-Line-Retry-Key: a retried push is never delivered twice
+  retryKey  String    @default(uuid()) @db.Uuid
+  sendAfter DateTime  @default(now())
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([bookingId, event, channel])
+  @@index([status, sendAfter])
+}
+
+// ------------------------------------------------------------------ content (SPEC §11)
+
+/// A UI text changed from Staff area → Texts. Without a row the text shipped with the code is used.
+model TextOverride {
+  locale    String
+  key       String
+  value     String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+
+  @@id([locale, key])
+}
+
+/// Content page (Rules, Privacy, Terms) in one language. Body is simple Markdown.
+model Page {
+  slug      String
+  locale    String
+  title     String
+  body      String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+
+  @@id([slug, locale])
+}
+
+/// Last run of each background job / incoming webhook (Staff area → System status).
+model Heartbeat {
+  /// job.holds | job.reminders | job.notifications | job.tickets | job.backup | webhook.stripe
+  name        String    @id
+  lastAt      DateTime
+  lastOkAt    DateTime?
+  lastErrorAt DateTime?
+  lastError   String?
+  /// APP_VERSION of the process that wrote it
+  version     String?
+  updatedAt   DateTime  @updatedAt
 }

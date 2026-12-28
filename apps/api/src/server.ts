@@ -2,6 +2,9 @@ import { serve } from '@hono/node-server'
 import { app } from './app.ts'
 import { prisma } from './db.ts'
 import { env } from './env.ts'
+import { startTextSync } from './lib/texts.ts'
+
+await startTextSync()
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   console.log(`pnpb-api (${env.PNPB_ENV}, ${env.APP_VERSION}) listening on :${info.port}`)

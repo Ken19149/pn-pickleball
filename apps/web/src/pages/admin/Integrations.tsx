@@ -13,6 +13,7 @@ type Row = {
   group: IntegrationGroup
   secret: boolean
   boolean?: boolean
+  default?: string
   hint: string
   isSet: boolean
   value: string | null
@@ -24,7 +25,7 @@ function SettingRow({ row }: { row: Row }) {
   const { t } = useI18n()
   const f = useFormat()
   const stepUp = useStepUp()
-  const [value, setValue] = useState(row.secret ? '' : (row.value ?? ''))
+  const [value, setValue] = useState(row.secret ? '' : (row.value ?? (row.boolean ? (row.default ?? '') : '')))
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [loading, setLoading] = useState(false)
   async function save(v: string | null) {
@@ -44,7 +45,7 @@ function SettingRow({ row }: { row: Row }) {
   }
   return (
     <form
-      className="flex flex-col gap-2 border-t-2 border-gray-200 py-4 first:border-t-0 first:pt-0"
+      className="flex flex-col gap-2 border-t-2 border-line py-4 first:border-t-0 first:pt-0"
       onSubmit={(e) => {
         e.preventDefault()
         void save(value)
@@ -67,7 +68,7 @@ function SettingRow({ row }: { row: Row }) {
         autoComplete="off"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder={row.secret && row.isSet ? '••••••••' : ''}
+        placeholder={row.secret && row.isSet ? '••••••••' : (row.default ?? '')}
         hint={row.hint}
       />
       )}
@@ -85,7 +86,7 @@ function SettingRow({ row }: { row: Row }) {
   )
 }
 
-function TestButton({ service }: { service: 'line' | 'email' }) {
+function TestButton({ service, label }: { service: 'line' | 'linebot' | 'email' | 'stripe' | 'r2'; label?: string }) {
   const { t } = useI18n()
   const [res, setRes] = useState<{ ok: boolean; message: string } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -100,7 +101,7 @@ function TestButton({ service }: { service: 'line' | 'email' }) {
           setLoading(false)
         }}
       >
-        {t('settings.test')}
+        {label ?? t('settings.test')}
       </Button>
       {res && <Alert kind={res.ok ? 'success' : 'error'}>{res.message}</Alert>}
     </div>
@@ -116,10 +117,21 @@ function Copy({ label, value }: { label: string; value: string }) {
   )
 }
 
+/** A LIFF ID starts with its LINE Login channel's ID; a Messaging API channel ID here breaks login. */
+function LineMismatch({ rows }: { rows: Row[] }) {
+  const { t } = useI18n()
+  const channelId = rows.find((r) => r.key === 'line.channelId')?.value?.trim()
+  const liffChannel = rows.find((r) => r.key === 'line.liffId')?.value?.trim().split('-')[0]
+  if (!channelId || !liffChannel || channelId === liffChannel) return null
+  return <Alert kind="error">{t('settings.line.mismatch', { channel: liffChannel })}</Alert>
+}
+
 export function Integrations() {
   const { t } = useI18n()
   const { data } = useQuery({ queryKey: ['admin', 'integrations'], queryFn: () => api<Row[]>('/api/admin/integrations') })
   if (!data) return null
+  // Rich menu "Book a court": a LIFF link with a path opens the booking page already signed in.
+  const liffId = data.find((r) => r.key === 'line.liffId')?.value?.trim()
   const group = (g: IntegrationGroup) => data.filter((r) => r.group === g).map((r) => <SettingRow key={r.key} row={r} />)
   return (
     <div className="flex flex-col gap-5">
@@ -129,13 +141,34 @@ export function Integrations() {
           <p className="mb-2 font-medium">{t('settings.line.paste')}</p>
           <Copy label="Callback URL (LINE Login → Callback URL)" value={`${API_URL}/api/auth/callback/line`} />
           <Copy label="LIFF Endpoint URL" value={WEB_URL} />
+          {liffId && <Copy label={t('settings.line.richMenuBook')} value={`https://liff.line.me/${liffId}/book`} />}
         </div>
         {group('line')}
+        <LineMismatch rows={data} />
         <TestButton service="line" />
+        <TestButton service="linebot" label={t('settings.line.testBot')} />
+      </Card>
+      <Card title={t('settings.group.payments')}>
+        <div className="mb-4 rounded-xl bg-gray-50 p-3">
+          <p className="mb-2 font-medium">{t('settings.stripe.paste')}</p>
+          <Copy label="Endpoint URL" value={`${API_URL}/api/webhooks/stripe`} />
+          <Copy label={t('settings.stripe.events')} value="payment_intent.succeeded, payment_intent.payment_failed, payment_intent.canceled" />
+        </div>
+        {group('payments')}
+        <TestButton service="stripe" />
+      </Card>
+      <Card title={t('settings.group.notifications')}>
+        <p className="mb-3 text-sm text-gray-700">{t('settings.notify.quota')}</p>
+        {group('notifications')}
       </Card>
       <Card title={t('settings.group.email')}>
         {group('email')}
         <TestButton service="email" />
+      </Card>
+      <Card title={t('settings.group.backup')}>
+        <p className="mb-3 text-sm text-gray-700">{t('settings.r2.intro')}</p>
+        {group('backup')}
+        <TestButton service="r2" />
       </Card>
       <Card title={t('settings.group.security')}>{group('security')}</Card>
     </div>

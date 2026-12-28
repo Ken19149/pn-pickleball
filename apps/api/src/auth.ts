@@ -127,11 +127,25 @@ async function buildAuth() {
     },
 
     databaseHooks: {
+      account: {
+        create: {
+          // Connecting LINE to an email account: use the LINE picture if there is none yet.
+          after: async (account) => {
+            if (account.providerId !== 'line') return
+            const picture = linePicture(account.idToken)
+            if (picture) await prisma.user.updateMany({ where: { id: account.userId, image: null }, data: { image: picture } })
+          },
+        },
+      },
       user: {
         create: {
-          before: async (user) => {
-            const locale = (user as Record<string, unknown>).locale
-            return { data: { ...user, locale: isLocale(locale) ? locale : 'th' } }
+          before: async (user, ctx) => {
+            // Email sign-up sends the language picked on the site. LINE sign-ups don't,
+            // so fall back to the phone/browser language.
+            const sent = (user as Record<string, unknown>).locale
+            const fromSignUpForm = ctx?.path?.startsWith('/sign-up') && isLocale(sent)
+            const locale = fromSignUpForm ? sent : localeFromHeader((ctx?.request?.headers ?? ctx?.headers)?.get('accept-language'))
+            return { data: { ...user, locale: locale ?? 'th' } }
           },
         },
       },
@@ -148,11 +162,40 @@ async function buildAuth() {
               data: { userId: session.userId, method, ip: info.ip ?? session.ipAddress ?? null, userAgent: info.userAgent ?? session.userAgent ?? null, country: info.country, city: info.city },
             })
             await notifyStaffLogin(session.userId, method, info)
+            if (method === 'line') await fillLinePicture(session.userId, (ctx?.body as { idToken?: { token?: string } } | undefined)?.idToken?.token)
           },
         },
       },
     },
   })
+}
+
+/** No profile picture yet (e.g. LINE connected before pictures were saved): take LINE's. */
+async function fillLinePicture(userId: string, liffToken: string | undefined) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { image: true } })
+  if (!user || user.image) return
+  const account = liffToken ? null : await prisma.account.findFirst({ where: { userId, providerId: 'line' }, select: { idToken: true } })
+  const picture = linePicture(liffToken ?? account?.idToken)
+  if (picture) await prisma.user.update({ where: { id: userId }, data: { image: picture } })
+}
+
+/** `picture` claim of a LINE ID token (already verified by Better Auth). */
+function linePicture(idToken: string | null | undefined): string | null {
+  try {
+    const payload = JSON.parse(Buffer.from(idToken!.split('.')[1]!, 'base64url').toString('utf8')) as { picture?: unknown }
+    return typeof payload.picture === 'string' && payload.picture.startsWith('https://') ? payload.picture : null
+  } catch {
+    return null
+  }
+}
+
+/** First supported language in an Accept-Language header, e.g. "en-US,en;q=0.9" → en. */
+function localeFromHeader(header: string | null | undefined): string | undefined {
+  for (const part of (header ?? '').split(',')) {
+    const lang = part.split(';')[0]!.trim().slice(0, 2).toLowerCase()
+    if (isLocale(lang)) return lang
+  }
+  return undefined
 }
 
 type Ctx = { path?: string; params?: Record<string, string>; body?: unknown } | null | undefined

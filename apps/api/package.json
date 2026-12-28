@@ -7,6 +7,7 @@
     "dev:worker": "tsx watch --env-file-if-exists=.env src/worker.ts",
     "build": "prisma generate && node build.mjs",
     "typecheck": "prisma generate && tsc --noEmit",
+    "test": "tsx --env-file=.env --test --test-concurrency=1 test/*.test.ts",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "start": "node dist/server.js"
@@ -19,6 +20,7 @@
     "hono": "^4.13",
     "otpauth": "^9.6.0",
     "prisma": "7.10.1",
+    "stripe": "^23.3.0",
     "zod": "^4"
   },
   "devDependencies": {

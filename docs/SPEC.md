@@ -144,25 +144,31 @@ Every account has exactly one role. Staff roles are assigned by an Administrator
 
 ## 6. Booking rules (all adjustable in admin; defaults shown)
 
+Agreed with Panupun on 2026-12-09.
+
 | Setting | Default |
 |---|---|
-| Courts | Court 1, Court 2, Court 3 (add / rename / deactivate; never hard-delete) |
+| Courts | Court 1, Court 2, Court 3: customers **choose their court** (add / rename / deactivate; never hard-delete) |
 | Time zone | Asia/Bangkok |
-| Slot length | 60 min |
-| Opening hours (weekly template) | Every day 10:00 – 20:00 |
-| Booking length | min 1 slot, max 3 consecutive slots per court |
-| Multiple courts in one booking | Allowed (e.g. 2 courts 18:00–20:00) |
-| How far ahead | 30 days |
-| Payment hold | 10 min — unpaid selections are released automatically |
-| Customer cancellation | Free, full refund, if > 24 h before start; not allowed after (staff can override) |
-| Customer reschedule | Free if > 24 h before start, same price band or pay difference |
-| Max active future bookings per customer | 3 |
+| Slot length | 60 min, starting on the hour |
+| Opening hours (weekly template) | Every day 07:00 – 22:00 |
+| Booking length | **No limit** (min 1 slot); several courts in one booking allowed |
+| How far ahead | **15 days** |
+| Payment hold | 10 min; unpaid selections are released automatically; one unpaid hold per customer |
+| Cancellation | **Not possible once paid. No refunds, whatever the reason.** |
+| Change date/time | Customer does it themselves, **more than 24 h before** the start. Any free date, time **and court**, any number of hours. Max **2 changes** per booking (adjustable). New time costs more → customer **pays the difference** (PromptPay); costs less → **no money back**. The old time stays booked until the change is paid/confirmed ✅ built (staging) |
+| Can't come | The customer may let other people play instead (nothing to do in the system) |
+| Ticket (play later) | A paid booking can be turned into a **ticket worth its court-hours** (e.g. "2 hr", worth what was paid), usable for any free time later; the courts are released at once. Default rules (Ken 2026-12-12, to confirm with Panupun): the **customer** converts it themselves, until **24 h before** the start (adjustable, can be switched off); tickets can be used **partly** (1 of 2 hours now, 1 later); a dearer time costs **the difference**, a cheaper one gives **no money back**. **No expiry** by default (adjustable). **Given to a friend** with a one-time link (first to accept gets it). Not after a no-show ✅ built (staging) |
+| No-show | No refund and no ticket |
+| Booking an hour that has already started | Not online; staff handle it as a walk-in |
+| Walk-ins | Allowed if the court is free; staff record them and take cash. Online bookings always have priority |
+| Equipment rental | 50 THB per booking: handled at the counter, **not** in the system |
 
 ### Schedule model (lesson from Holbaek round 2)
-1. **Weekly template** — open/close time per weekday.
-2. **Date overrides** — "closed on 13 Apr" or "open 12:00–18:00 on 31 Dec".
-3. **Court blocks** — one court unavailable for a time range (maintenance, private event),
-   with an internal note.
+1. **Weekly template**: open/close time per weekday.
+2. **Date overrides**: "closed on 13 Apr" or "open 12:00–18:00 on 31 Dec".
+3. **Court blocks**: one court (or all) unavailable for a time range (maintenance, private
+   event), with an internal note.
 
 Availability = template ∩ overrides − blocks − existing bookings.
 
@@ -176,22 +182,24 @@ people press "Pay" in the same millisecond.
 ## 7. Pricing & promotions
 
 ### Price rules
-Price per court per slot comes from **time bands**, defined per weekday:
+Price per court per hour comes from **time bands**, optionally per weekday:
 
-| Band | Default price |
+| Band | Normal price |
 |---|---|
-| 10:00 – 17:00 | **400 THB / hour** |
-| 17:00 – 20:00 | **500 THB / hour** |
+| 07:00 – 17:00 | **350 THB / hour** |
+| 17:00 – 22:00 | **400 THB / hour** |
 
-A booking that crosses bands is priced slot by slot (16:00–18:00 = 400 + 500 = 900 THB).
-Date overrides can use a different band set (e.g. public holidays priced as peak).
+A booking that crosses bands is priced hour by hour.
 
 ### Promotions
 - Date range (from – to), optional weekdays, optional time range, optional courts.
-- Effect: fixed price per slot **or** percent off.
-- Name + description shown to customers in all languages ("Grand-opening −20%").
-- If several promotions match a slot, the one giving the lowest price wins.
-- Price shown in the grid = price the customer pays. No surprises at checkout.
+- Effect: **THB off per hour**, **fixed price per hour**, or **percent off**.
+- Name + description shown to customers in all languages ("Opening promotion").
+- If several promotions match an hour, the one giving the lowest price wins.
+- The price shown in the grid = the price the customer pays.
+
+Launch promotion **until 31 Jan 2027**: −50 THB/hour → 07–17 **300**, 17–22 **350**.
+Example: 16:00–18:00 = 300 + 350 = **650 THB**.
 
 Price changes never alter bookings that are already paid.
 
@@ -283,8 +291,13 @@ Price changes never alter bookings that are already paid.
 ### Staff (Operator)
 - **Today** — Google-Calendar-style day view, courts side by side, one scroll area only
   (Holbaek rounds 10–11). Tap a booking → name, phone, paid status, check-in, no-show.
-- **Walk-in** — quick booking for now / next free slot, mark paid cash.
-- **Week view**.
+  Attendance is kept per day (a booking can span several) and can be undone. "Did not come"
+  appears only after the start; the court stays booked, as it is paid for.
+- **Walk-in** — tap free hours today (also the one already running, at the normal price), choose
+  cash or bank transfer, name/phone optional. Confirmed at once, with a receipt number. A mistake
+  can be undone by the same person for 15 min, by office/admin any time; all of it is logged.
+- **Taken at the counter**: cash and transfer totals of the day, for counting the till.
+- **Week view** — Monday to Sunday, one cell per hour and day: how many courts are taken ("2/3", "Full"), a small bar per court (booked / free / blocked), past hours in grey. Tap an hour or a day to open that day. Below it, day by day: court hours booked of those open, and bookings still to be paid at the counter.
 
 ### Admin (Office / Administrator)
 - Dashboard (today's occupancy, revenue this week/month, upcoming no-show risk)
@@ -379,7 +392,7 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 
 ### Backups
 - Nightly 03:00 `pg_dump` per environment, keep 14 daily + 8 weekly on the VM.
-- Copy off-site to Cloudflare R2 once configured in admin.
+- Copy off-site to Cloudflare R2 once configured in admin: the worker copies every backup not in R2 yet each hour (and right after the nightly one); R2 keeps 14 nightly + 8 weekly on its own (deleting on the VM does not delete there).
 - Automatic backup before every deploy and before every restore.
 - Restore from admin page (admin + re-auth) or `./pnpb restore <env> <file>`.
 
@@ -426,9 +439,10 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | 4 | Shopee/Lazada, Google Maps, social media links | Dad |
 | 5 | Logo, brand colours, court photos | Dad / Ken |
 | 6 | Contact phone shown in the app; LINE OA ID | Dad |
-| 7 | Final cancellation / refund policy wording (Thai) | Dad |
+| 7b | Rules page: draft at `/rules` (club rules such as shoes are a guess) — check and save in Staff area → Pages | Dad |
+| 7 | Confirm with Panupun the defaults now built (§6): customer converts to ticket until 24 h before; ticket = hours worth what was paid, difference paid on dearer times, no money back on cheaper; partial use; one-time gift link | Dad |
 | 8 | Resend: verify `pnpickleballclub.com` for sending email | Ken |
-| 9 | Privacy policy + terms pages (needed for LINE email permission and Facebook login) | Ken / Dad |
+| 9 | Privacy policy + terms pages (needed for LINE email permission and Facebook login): drafts are at `/privacy` and `/terms` — check, edit in Staff area → Pages, save | Ken / Dad |
 | 10 | Cloudflare → Rules → Managed Transforms → "Add visitor location headers" (city in login history) | Ken |
 
 ---
@@ -440,8 +454,9 @@ to the previous image automatically. `./pnpb rollback prod` is available manuall
 | M0 ✅ | Spec (this document) | Agreed scope |
 | M1 ✅ | Infrastructure skeleton | `setup.sh`, prod + staging live on all 4 subdomains, backups, deploy/rollback |
 | M2 ✅ | Auth & roles | LINE (LIFF) + email login, roles, 2FA, audit + login log |
-| M3 | Booking core | Courts, schedule, prices/promotions, availability grid, holds |
-| M4 | Payments & notifications | PromptPay, webhooks, refunds, receipts, LINE + email messages |
-| M5 | Staff tools | Today view, check-in, no-show, walk-in |
-| M6 | Admin | Texts, pages, integrations, backups, staff management, dashboard |
-| M7 | Polish & launch | Rich menu, translations, large-font testing, UAT with Dad, go-live |
+| M3 ✅ | Booking core | Courts, schedule, prices/promotions, availability grid, holds (staging; test payment only) |
+| M4 ✅ | Payments & notifications | PromptPay (Stripe), webhooks, receipts, LINE + email confirmation, LINE reminder (staging; needs Stripe keys) |
+| M4b ✅ | Changes & tickets | Customer changes date/time (pays difference), "play later" tickets, gift to a friend (staging) |
+| M5 ✅ | Staff tools | Today view, check-in, no-show, walk-in (built 2026-12-20); week view (2026-12-21) |
+| M6 ✅ | Admin | Texts, pages, integrations, backups, staff management, dashboard (on staging 2026-12-21): Bookings — search, cancel with reason, refunds (Stripe or by hand), member booking history; Texts (any UI / LINE / email text, per language); Pages — Rules, Privacy, Terms (`/rules`, `/privacy`, `/terms`, drafts shipped, booking settings filled in); Dashboard — today's courts and check-ins, money this/last week and month (test payments apart), next 7 days, money per day, busiest hours, members who did not come before, things that need a person; Backups — list, back up now, download, restore (admin, fresh 2FA code, type the environment's name; safety backup first, put back if loading fails; old backups are migrated forward); Off-site copies to Cloudflare R2 — keys in Integrations (with a connection test), every backup copied within the hour ("Back up now" at once), incomplete copies re-sent, own 14 + 8 retention in R2, list shows which are in R2, a backup only in R2 can be copied back and restored, System status warns when not set up or failing; System status (office, admin) — website/server versions, memory, database, background jobs (heartbeats from the worker), backups, LINE / email messages sent and failed, Stripe key mode and webhook; Book for a member (office, admin) — from Bookings or the member's page, any free hours up to a year ahead, paid now in cash / by transfer or at the counter when they come (the counter sees "Not paid" and takes the money; until then the member cannot change it or turn it into a ticket); the member gets the usual confirmation |
+| M7 🚧 | Polish & launch | Rich menu, translations, large-font testing, UAT with Dad, go-live. Done: translations complete in th / en / zh (806 texts, same placeholders); large-text sweep (`e2e/sweep.mjs`: 210 page views — every page as visitor / member / admin, 3 languages, phone at 100 % and 200 % text — no sideways overflow, errors or raw text keys); UAT script for Dad (`docs/UAT.md`, Thai). Live Stripe test on staging passed (2026-12-28). Only the `main` build is indexed (`scripts/build-web.sh`), robots.txt + sitemap. Open: UAT with Dad, go-live (`docs/GO-LIVE.md`), rich menu switch |

@@ -14,8 +14,11 @@ import type { Prisma, User } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { audit } from '../lib/audit.ts'
 import { ApiError, readBody } from '../lib/errors.ts'
+import { lineBotStatus } from '../lib/line.ts'
+import { stripeFor } from '../lib/payments.ts'
 import { requestInfo } from '../lib/request-info.ts'
 import { getSetting, integrationStatus, setSetting } from '../lib/settings.ts'
+import { testOffsite } from '../backup.ts'
 import { removeTwoFactor } from '../lib/two-factor.ts'
 import { currentUser, requirePermission, requireStepUp, requireUser, type AppEnv } from '../middleware.ts'
 
@@ -149,6 +152,29 @@ export const adminRoutes = new Hono<AppEnv>()
     return c.json(await toRow(updated))
   })
 
+  // Removes a customer and everything that is theirs (logins, sessions, unpaid holds).
+  // Paid bookings are business records, so those accounts can only be deactivated.
+  .delete('/users/:id', requirePermission('user.delete'), requireStepUp, async (c) => {
+    const actor = currentUser(c)
+    const target = await findTarget(c.req.param('id'))
+    guardTarget(actor, target)
+    if (target.role !== 'customer' || target.isOwner) throw new ApiError(409, 'NOT_CUSTOMER')
+    await prisma.$transaction(async (tx) => {
+      if ((await tx.booking.count({ where: { userId: target.id, paidAt: { not: null } } })) || (await tx.ticket.count({ where: { ownerId: target.id } }))) throw new ApiError(409, 'HAS_PAID_BOOKINGS')
+      await tx.booking.deleteMany({ where: { userId: target.id } })
+      await tx.user.delete({ where: { id: target.id } })
+    })
+    await audit({
+      actorId: actor.id,
+      action: 'user.delete',
+      entity: 'user',
+      entityId: target.id,
+      before: { shortId: target.shortId, name: target.name, email: target.email, phone: target.phone, providers: target.accounts.map((a) => a.providerId) },
+      ip: requestInfo(c.req.raw.headers).ip,
+    })
+    return c.json({ ok: true })
+  })
+
   // ---------------------------------------------------------------- audit log
   .get('/audit', requirePermission('audit.view'), async (c) => {
     const page = Math.max(1, Number(c.req.query('page') ?? 1))
@@ -202,7 +228,10 @@ export const adminRoutes = new Hono<AppEnv>()
   })
 
   .post('/integrations/test', requirePermission('integrations.manage'), async (c) => {
-    const { service } = await readBody(c, z.object({ service: z.enum(['line', 'email']) }))
+    const { service } = await readBody(c, z.object({ service: z.enum(['line', 'linebot', 'email', 'stripe', 'r2']) }))
+    if (service === 'linebot') return c.json(await lineBotStatus())
+    if (service === 'stripe') return c.json(await stripeStatus())
+    if (service === 'r2') return c.json(await testOffsite())
     if (service === 'email') {
       const key = await getSetting('resend.apiKey')
       if (!key) return c.json({ ok: false, message: 'Resend API key is not set' })
@@ -220,6 +249,9 @@ export const adminRoutes = new Hono<AppEnv>()
     }
     const [id, secret] = await Promise.all([getSetting('line.channelId'), getSetting('line.channelSecret')])
     if (!id || !secret) return c.json({ ok: false, message: 'Channel ID and channel secret are required' })
+    const liffChannel = (await getSetting('line.liffId'))?.trim().split('-')[0]
+    if (liffChannel && liffChannel !== id.trim())
+      return c.json({ ok: false, message: `The LIFF ID belongs to channel ${liffChannel}, but the Channel ID is ${id}. Use the Channel ID and secret of the LINE Login channel.` })
     const res = await fetch('https://api.line.me/v2/oauth/accessToken', {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -228,3 +260,34 @@ export const adminRoutes = new Hono<AppEnv>()
     if (res.ok) return c.json({ ok: true, message: 'LINE accepted the channel ID and secret' })
     return c.json({ ok: false, message: `LINE rejected the credentials (${res.status}): ${await res.text()}` })
   })
+
+/** Stripe "Test connection": mode, account name and whether PromptPay is switched on. */
+async function stripeStatus(): Promise<{ ok: boolean; message: string }> {
+  const [key, webhook] = await Promise.all([getSetting('stripe.secretKey'), getSetting('stripe.webhookSecret')])
+  if (!key) return { ok: false, message: 'Stripe secret key is not set' }
+  const mode = /^(sk|rk)_test_/.test(key) ? 'TEST mode' : 'LIVE mode'
+  try {
+    const stripe = stripeFor(key)
+    // A restricted key (rk_…) may not be allowed to read the account; payments work without it.
+    const acct = await stripe.accounts.retrieveCurrent().catch((err: { statusCode?: number }) => {
+      if (err.statusCode === 403) return null
+      throw err
+    })
+    // A normal (non-Connect) account has no capabilities list: what counts is the
+    // default payment method configuration (Stripe → Settings → Payment methods).
+    const configs = await stripe.paymentMethodConfigurations.list({ limit: 20 })
+    const pp = (configs.data.find((c) => c.is_default) ?? configs.data[0])?.promptpay
+    const promptpay = pp
+      ? !pp.available ? 'not available' : pp.display_preference.value === 'on' ? 'active' : 'turned off'
+      : (acct?.capabilities?.promptpay_payments ?? 'not available')
+    const name = acct ? `${acct.settings?.dashboard?.display_name || acct.business_profile?.name || acct.id} · ${acct.country}` : 'restricted key'
+    const problems = [
+      acct && acct.country !== 'TH' && 'PromptPay needs a Stripe account in Thailand',
+      promptpay !== 'active' && `PromptPay is ${promptpay} (Stripe → Settings → Payment methods)`,
+      !webhook && 'webhook signing secret is not set',
+    ].filter(Boolean)
+    return { ok: !problems.length, message: `${mode} · ${name} · PromptPay: ${promptpay}${problems.length ? ` — ${problems.join('; ')}` : ''}` }
+  } catch (err) {
+    return { ok: false, message: `${mode} · Stripe rejected the key: ${err instanceof Error ? err.message : err}` }
+  }
+}

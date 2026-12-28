@@ -14,7 +14,7 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
   return (
     <div className="flex flex-col gap-4">
       <Alert kind="warning">{t('twofa.recovery.warn')}</Alert>
-      <ol className="grid grid-cols-2 gap-2 rounded-xl border-2 border-gray-400 bg-white p-4 font-mono text-lg">
+      <ol className="grid grid-cols-2 gap-2 rounded-xl border-2 border-brand-300 bg-white p-4 font-mono text-lg">
         {codes.map((c) => <li key={c}>{c}</li>)}
       </ol>
       <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(codes.join('\n'))}>{t('twofa.recovery.copy')}</Button>
@@ -93,7 +93,7 @@ export function StaffSecurity() {
             <li>{t('twofa.setup.step3')}</li>
           </ol>
           {setup && (
-            <div className="mb-4 flex flex-col items-center gap-2 rounded-2xl border-2 border-gray-300 bg-white p-4">
+            <div className="mb-4 flex flex-col items-center gap-2 rounded-2xl border-2 border-line bg-white p-4">
               <img src={setup.qr} alt="QR" className="size-60" />
               <p className="text-sm text-gray-700">{t('twofa.setup.manual')}</p>
               <code className="select-all break-all rounded bg-gray-100 px-2 py-1 text-base">{setup.secret}</code>
