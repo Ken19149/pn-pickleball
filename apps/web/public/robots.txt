@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /admin
+Disallow: /staff
+Disallow: /bookings
+Disallow: /tickets
+Disallow: /profile
+Disallow: /reset-password
+
+Sitemap: https://pnpickleballclub.com/sitemap.xml

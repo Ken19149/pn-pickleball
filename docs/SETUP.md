@@ -107,6 +107,13 @@ Node 26 comes from `.node-version`; `scripts/build-web.sh` installs the pnpm ver
 `package.json`. The web app picks its API from its own hostname
 (`packages/shared/src/config.ts`), so no API URL needs configuring.
 
+**Search engines:** only the build from `main` may be indexed. `scripts/build-web.sh`
+reads `WORKERS_CI_BRANCH` (set by Workers Builds); for any other branch, or a local build,
+it adds `X-Robots-Tag: noindex, nofollow` and the robots meta tag and drops the sitemap.
+The build log says which: `Search engines: allowed` / `blocked`. Production also serves
+`robots.txt` (staff and member pages left out) and `sitemap.xml` (home, book, rules,
+privacy, terms).
+
 Optional: protect `staging.pnpickleballclub.com` with **Zero Trust → Access** so only
 you and your dad can open it.
 
