@@ -240,6 +240,8 @@ export type AdminBookingDetail = {
   /** Stripe asks for the bank account by email: without one, pay back by hand */
   onlineNeedsEmail: boolean
   canCancel: boolean
+  /** Paid member booking still on: staff can turn it into a ticket (e.g. court maintenance) */
+  canTicket: boolean
   canRefund: boolean
   /** Ticket hours that would be given back on cancelling */
   ticketHoursBack: number

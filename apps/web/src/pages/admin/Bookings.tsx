@@ -20,7 +20,7 @@ import { BackLink } from '../../components/BackLink.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { Items, StatusBadge, methodLabel } from '../Bookings.tsx'
 import { AuditList } from './Audit.tsx'
-import { Banknote, CircleX, HandCoins, Landmark, Phone, Plus, QrCode } from 'lucide-react'
+import { Banknote, CircleX, HandCoins, Landmark, Phone, Plus, QrCode, Ticket } from 'lucide-react'
 
 type ListData = { total: number; page: number; pageSize: number; rows: AdminBookingRow[] }
 
@@ -149,7 +149,7 @@ export function AdminBookingDetailPage() {
     queryFn: () => api<{ rows: AuditRow[] }>(`/api/admin/audit?entityId=${id}`),
     enabled: !!me?.permissions.includes('audit.view'),
   })
-  const [sheet, setSheet] = useState<'cancel' | 'refund' | null>(null)
+  const [sheet, setSheet] = useState<'cancel' | 'refund' | 'ticket' | null>(null)
   const [msg, setMsg] = useState<{ kind: 'success' | 'warning'; text: string } | null>(null)
 
   if (error) return <Alert kind="error">{t(errorKey(error))}</Alert>
@@ -174,6 +174,12 @@ export function AdminBookingDetailPage() {
       {b.status === 'cancelled' && (d.cancelNote || d.cancelledBy) && (
         <Alert kind="warning">
           {t('admin.bookings.cancelledBy', { name: d.cancelledBy ?? '—', at: d.cancelledAt ? f.dateTime(d.cancelledAt) : '—' })}
+          {d.cancelNote && <span className="mt-1 block">{t('admin.bookings.reason')}: {d.cancelNote}</span>}
+        </Alert>
+      )}
+      {b.status === 'ticket' && d.cancelledBy && (
+        <Alert kind="info">
+          {t('admin.bookings.ticketBy', { ticket: b.ticket?.code ?? '', name: d.cancelledBy, at: d.cancelledAt ? f.dateTime(d.cancelledAt) : '—' })}
           {d.cancelNote && <span className="mt-1 block">{t('admin.bookings.reason')}: {d.cancelNote}</span>}
         </Alert>
       )}
@@ -252,8 +258,11 @@ export function AdminBookingDetailPage() {
         {d.refundable > 0 && <p className="mt-3 font-medium">{t('admin.bookings.refundable', { amount: f.baht(d.refundable) })}</p>}
       </Card>
 
-      {(d.canCancel || d.canRefund) && (
-        <div className="flex flex-col gap-2 sm:flex-row">
+      {(d.canCancel || d.canRefund || d.canTicket) && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {d.canTicket && (
+            <Button variant="secondary" onClick={() => { setMsg(null); setSheet('ticket') }}><Ticket className="size-5" aria-hidden /> {t('admin.bookings.ticket')}</Button>
+          )}
           {d.canRefund && (
             <Button variant="secondary" onClick={() => { setMsg(null); setSheet('refund') }}><HandCoins className="size-5" aria-hidden /> {t('admin.refund.give')}</Button>
           )}
@@ -267,6 +276,9 @@ export function AdminBookingDetailPage() {
 
       {sheet === 'cancel' && (
         <CancelSheet d={d} onClose={() => setSheet(null)} onDone={(next) => done(next, t('admin.bookings.cancelledDone', { code: b.code }))} label={`${b.code} · ${b.items[0] ? `${f.date(b.items[0].date)} ${f.range(b.items[0].startMinute, b.items[0].endMinute)} · ${localized(b.items[0].courtName, locale)}` : ''}`} />
+      )}
+      {sheet === 'ticket' && (
+        <TicketSheet d={d} onClose={() => setSheet(null)} onDone={(next) => done(next, t('admin.bookings.ticketDone', { code: b.code, ticket: next.booking.ticket?.code ?? '' }))} label={`${b.code} · ${b.items[0] ? `${f.date(b.items[0].date)} ${f.range(b.items[0].startMinute, b.items[0].endMinute)} · ${localized(b.items[0].courtName, locale)}` : ''}`} />
       )}
       {sheet === 'refund' && <RefundSheet d={d} onClose={() => setSheet(null)} onDone={(next) => done(next, t('admin.refund.done'))} />}
     </div>
@@ -412,6 +424,32 @@ function CancelSheet({ d, label, onClose, onDone }: { d: AdminBookingDetail; lab
         <p className="text-sm text-gray-800">{d.row.customer.id ? t('admin.bookings.cancelEffect') : t('admin.bookings.cancelEffectWalkin')}</p>
         {s.error && <Alert kind="error">{s.error}</Alert>}
         <Button type="submit" variant="danger" full loading={s.busy}>{t('admin.bookings.cancelConfirm')}</Button>
+      </form>
+    </Sheet>
+  )
+}
+
+/** The club cannot give the courts (e.g. maintenance): the booking becomes a ticket, no money back. */
+function TicketSheet({ d, label, onClose, onDone }: { d: AdminBookingDetail; label: string; onClose: () => void; onDone: (next: AdminBookingDetail) => void }) {
+  const { t } = useI18n()
+  const f = useFormat()
+  const [note, setNote] = useState('')
+  const s = useSubmit()
+  const hours = d.booking.items.reduce((n, i) => n + Math.round(((i.endMinute === 0 ? 1440 : i.endMinute) - i.startMinute) / 60), 0)
+  return (
+    <Sheet title={t('admin.bookings.ticketTitle')} onClose={onClose}>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void s.run(async () => onDone(await api(`/api/admin/bookings/${d.booking.id}/ticket`, { method: 'POST', json: { note } })))
+        }}
+      >
+        <p className="rounded-xl bg-brand-50 px-4 py-3 font-medium">{label}</p>
+        <TextArea label={t('admin.bookings.reason')} hint={t('admin.bookings.ticketReasonHint')} value={note} onChange={setNote} required />
+        <p className="text-sm text-gray-800">{t('admin.bookings.ticketEffect', { hours: String(hours), amount: f.baht(d.booking.totalAmount) })}</p>
+        {s.error && <Alert kind="error">{s.error}</Alert>}
+        <Button type="submit" full loading={s.busy}><Ticket className="size-5" aria-hidden /> {t('admin.bookings.ticket')}</Button>
       </form>
     </Sheet>
   )

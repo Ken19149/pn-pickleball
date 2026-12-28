@@ -17,7 +17,7 @@ import {
   type Role,
   type TextKey,
 } from '@pnpb/shared'
-import type { Booking, BookingItem, Court, Notification, Refund, User } from '../generated/prisma/client.ts'
+import type { Booking, BookingItem, Court, Notification, Refund, Ticket, User } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { env } from '../env.ts'
 import { SendError, pushLine } from './line.ts'
@@ -25,14 +25,15 @@ import { renderMail, sendMail } from './mail.ts'
 import { getSetting } from './settings.ts'
 import { serverText } from './texts.ts'
 
-export type NotifyEvent = 'booking.confirmed' | 'booking.changed' | 'booking.reminder' | 'booking.cancelled' | 'booking.refunded'
-/** Which on/off setting covers each event (a change uses the confirmation switches, a refund the cancellation ones). */
+export type NotifyEvent = 'booking.confirmed' | 'booking.changed' | 'booking.reminder' | 'booking.cancelled' | 'booking.refunded' | 'booking.ticket'
+/** Which on/off setting covers each event (a change uses the confirmation switches, a refund or staff ticket the cancellation ones). */
 const SETTING_NAME: Record<NotifyEvent, string> = {
   'booking.confirmed': 'confirmed',
   'booking.changed': 'confirmed',
   'booking.reminder': 'reminder',
   'booking.cancelled': 'cancelled',
   'booking.refunded': 'cancelled',
+  'booking.ticket': 'cancelled',
 }
 const TITLE: Record<NotifyEvent, [TextKey, TextKey]> = {
   'booking.confirmed': ['msg.confirmed.title', 'msg.confirmed.body'],
@@ -40,12 +41,14 @@ const TITLE: Record<NotifyEvent, [TextKey, TextKey]> = {
   'booking.reminder': ['msg.reminder.title', 'msg.reminder.body'],
   'booking.cancelled': ['msg.cancelled.title', 'msg.cancelled.body'],
   'booking.refunded': ['msg.refunded.title', 'msg.refunded.body'],
+  'booking.ticket': ['msg.ticket.title', 'msg.ticket.body'],
 }
 const SUBJECT: Partial<Record<NotifyEvent, TextKey>> = {
   'booking.confirmed': 'email.confirmed.subject',
   'booking.changed': 'email.changed.subject',
   'booking.cancelled': 'email.cancelled.subject',
   'booking.refunded': 'email.refunded.subject',
+  'booking.ticket': 'email.ticket.subject',
 }
 /** The booking must still be in this state when the message goes out. */
 const NEEDS_STATUS: Partial<Record<NotifyEvent, string>> = {
@@ -53,6 +56,7 @@ const NEEDS_STATUS: Partial<Record<NotifyEvent, string>> = {
   'booking.changed': 'confirmed',
   'booking.reminder': 'confirmed',
   'booking.cancelled': 'cancelled',
+  'booking.ticket': 'ticket',
 }
 const on = async (key: string) => (await getSetting(key)) !== 'false'
 
@@ -60,8 +64,9 @@ const withDetails = {
   user: { include: { accounts: { select: { providerId: true, accountId: true } } } },
   items: { include: { court: true } },
   refunds: { where: { status: { not: 'failed' } } },
+  createdTicket: true,
 } as const
-type FullBooking = Booking & { userId: string } & { user: User & { accounts: { providerId: string; accountId: string }[] }; items: (BookingItem & { court: Court })[]; refunds: Refund[] }
+type FullBooking = Booking & { userId: string } & { user: User & { accounts: { providerId: string; accountId: string }[] }; items: (BookingItem & { court: Court })[]; refunds: Refund[]; createdTicket: Ticket | null }
 
 /** Null when the booking is gone or is a walk-in: without an account there is nobody to message. */
 async function loadBooking(id: string): Promise<FullBooking | null> {
@@ -161,7 +166,7 @@ async function deliver(n: Notification): Promise<string | null> {
       subjectVars: { code: b.code },
       paragraphs: [{ key: 'email.hello', vars: { name: b.user.name } }, { key: TITLE[event][1], vars: d.vars }, ...d.notes.map((key) => ({ key, vars: d.vars }))],
       lines: [`${d.t('booking.code')}: ${b.code}`, ...d.items, ...d.summary(event).map(([k, v]) => `${k}: ${v}`)],
-      button: { key: 'msg.viewBooking', url: `${env.PUBLIC_WEB_URL}/bookings/${b.id}` },
+      button: event === 'booking.ticket' ? { key: 'msg.viewTickets', url: `${env.PUBLIC_WEB_URL}/tickets` } : { key: 'msg.viewBooking', url: `${env.PUBLIC_WEB_URL}/bookings/${b.id}` },
     }),
   })
   if (!ok) throw new SendError('Resend did not accept the email', true)
@@ -176,12 +181,13 @@ function details(b: FullBooking, locale: Locale) {
   const t = (k: TextKey, v?: Record<string, string>) => serverText(locale, k, v)
   const baht = (n: number) => t('common.baht', { amount: n.toLocaleString(TAGS[locale]) })
   const dateFmt = new Intl.DateTimeFormat(TAGS[locale], { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
-  // A cancelled booking has given its courts back: still name what it was for.
-  const shown = b.status === 'cancelled' ? b.items : b.items.filter((i) => i.active)
+  // A cancelled booking (or one made a ticket) has given its courts back: still name what it was for.
+  const shown = b.status === 'cancelled' || b.status === 'ticket' ? b.items : b.items.filter((i) => i.active)
   const refunded = b.refunds.reduce((n, r) => n + r.amount, 0)
   const viaStripe = b.refunds.some((r) => r.provider === 'stripe' && r.status === 'pending')
   const byHand = b.refunds.find((r) => r.provider === 'manual')
-  const vars = { reason: b.cancelNote || '—', amount: baht(refunded), code: b.code, method: byHand ? t(byHand.method === 'cash' ? 'pay.method.cash' : 'pay.method.transfer') : '' }
+  const tk = b.createdTicket
+  const vars = { reason: b.cancelNote || '—', amount: baht(refunded), code: b.code, ticket: tk?.code ?? '', hours: String(tk?.hours ?? 0), value: baht(tk?.value ?? 0), method: byHand ? t(byHand.method === 'cash' ? 'pay.method.cash' : 'pay.method.transfer') : '' }
   const notes: TextKey[] = []
   if (refunded > 0 && b.status === 'cancelled') notes.push('msg.cancelled.refund')
   if (viaStripe) notes.push('msg.refund.stripeHint')
@@ -201,7 +207,13 @@ function details(b: FullBooking, locale: Locale) {
   const receipt = b.receiptNo == null ? null : formatReceiptNo(b.receiptNo)
   /** Label/value rows under the courts and times. */
   const summary = (event: NotifyEvent): [string, string][] =>
-    event === 'booking.cancelled' || event === 'booking.refunded'
+    event === 'booking.ticket' && tk
+      ? [
+          [t('msg.ticket.code'), tk.code],
+          [t('msg.ticket.worth'), t('msg.ticket.hoursValue', { hours: vars.hours, value: vars.value })],
+          ...(tk.expiresAt ? [[t('msg.ticket.validUntil'), dateFmt.format(new Date(tk.expiresAt.getTime() + 7 * 3_600_000))] as [string, string]] : []),
+        ]
+      : event === 'booking.cancelled' || event === 'booking.refunded'
       ? refunded > 0 ? [[t('msg.refund.amount'), vars.amount]] : []
       : unpaid
         ? [[t('booking.toPayAtCounter'), baht(b.amountDue)]]
@@ -212,7 +224,8 @@ function details(b: FullBooking, locale: Locale) {
 async function bookingFlex(b: FullBooking, locale: Locale, event: NotifyEvent) {
   const d = details(b, locale)
   const liffId = await getSetting('line.liffId')
-  const url = liffId ? `https://liff.line.me/${liffId}/bookings/${b.id}` : `${env.PUBLIC_WEB_URL}/bookings/${b.id}`
+  const path = event === 'booking.ticket' ? '/tickets' : `/bookings/${b.id}`
+  const url = liffId ? `https://liff.line.me/${liffId}${path}` : `${env.PUBLIC_WEB_URL}${path}`
   const title = d.t(TITLE[event][0])
   const body = [d.t(TITLE[event][1], d.vars), ...d.notes.map((k) => d.t(k, d.vars))].join('\n')
   const txt = (s: string, extra: Record<string, unknown> = {}) => ({ type: 'text', text: s, wrap: true, size: 'sm', color: '#1f2937', ...extra })
@@ -249,7 +262,7 @@ async function bookingFlex(b: FullBooking, locale: Locale, event: NotifyEvent) {
       footer: {
         type: 'box',
         layout: 'vertical',
-        contents: [{ type: 'button', style: 'primary', color: '#1255bd', action: { type: 'uri', label: d.t('msg.viewBooking').slice(0, 40), uri: url } }],
+        contents: [{ type: 'button', style: 'primary', color: '#1255bd', action: { type: 'uri', label: d.t(event === 'booking.ticket' ? 'msg.viewTickets' : 'msg.viewBooking').slice(0, 40), uri: url } }],
       },
     },
   }

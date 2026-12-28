@@ -160,6 +160,7 @@ Agreed with Panupun on 2026-12-09.
 | Can't come | The customer may let other people play instead (nothing to do in the system) |
 | Ticket (play later) | A paid booking can be turned into a **ticket worth its court-hours** (e.g. "2 hr", worth what was paid), usable for any free time later; the courts are released at once. Default rules (Ken 2026-12-12, to confirm with Panupun): the **customer** converts it themselves, until **24 h before** the start (adjustable, can be switched off); tickets can be used **partly** (1 of 2 hours now, 1 later); a dearer time costs **the difference**, a cheaper one gives **no money back**. **No expiry** by default (adjustable). **Given to a friend** with a one-time link (first to accept gets it). Not after a no-show ✅ built (staging) |
 | No-show | No refund and no ticket |
+| Club closes a court (maintenance) | Staff turn the affected bookings into **tickets worth what was paid** (Staff area → Bookings → a booking → *Turn into ticket*, with a reason the customer sees in LINE / email), whatever the ticket deadline or settings. Never a refund (Ken 2026-12-28) |
 | Booking an hour that has already started | Not online; staff handle it as a walk-in |
 | Walk-ins | Allowed if the court is free; staff record them and take cash. Online bookings always have priority |
 | Equipment rental | 50 THB per booking: handled at the counter, **not** in the system |

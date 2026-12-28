@@ -9,14 +9,15 @@
  *   finalizeTx). While a held booking uses a ticket it cannot be given away.
  */
 import { randomBytes, randomInt } from 'node:crypto'
-import { ticketCredit, type TicketDto, type TicketGiftDto, type TicketStatus } from '@pnpb/shared'
-import type { Ticket } from '../generated/prisma/client.ts'
+import { can, ticketCredit, type BookingRules, type Role, type TicketDto, type TicketGiftDto, type TicketStatus } from '@pnpb/shared'
+import type { Booking, BookingItem, Prisma, Ticket, User } from '../generated/prisma/client.ts'
 import { prisma } from '../db.ts'
 import { env } from '../env.ts'
 import { audit } from './audit.ts'
-import { bookingHours, getRules, hourPrices, ticketBlocked } from './booking.ts'
+import { bookingHours, getRules, hourPrices, isUnpaid, ticketBlocked } from './booking.ts'
 import { ApiError } from './errors.ts'
 import { cancelPayment } from './payments.ts'
+import { queueBookingNotification } from './notify.ts'
 import { getSetting } from './settings.ts'
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -56,43 +57,86 @@ export async function myTickets(userId: string) {
   return Promise.all(rows.map((t) => ticketDto(t, userId)))
 }
 
+/** Inside a transaction: booking (confirmed, paid) → status "ticket", courts freed, ticket made. */
+async function makeTicket(
+  tx: Prisma.TransactionClient,
+  b: Booking & { items: BookingItem[] },
+  ownerId: string,
+  rules: BookingRules,
+  now: Date,
+  extra: Prisma.BookingUpdateManyMutationInput = {},
+) {
+  // A change of this booking is waiting for payment: finish or release that first.
+  if (await tx.booking.count({ where: { replacesId: b.id, status: 'held' } })) throw new ApiError(409, 'TICKET_NOT_ALLOWED', undefined, { reason: 'changing' })
+  const moved = await tx.booking.updateMany({ where: { id: b.id, status: 'confirmed' }, data: { status: 'ticket', ...extra } })
+  if (!moved.count) throw new ApiError(409, 'INVALID_STATE')
+  await tx.bookingItem.updateMany({ where: { bookingId: b.id }, data: { active: false } })
+  const hours = bookingHours(b.items)
+  return tx.ticket.create({
+    data: {
+      code: newCode(),
+      ownerId,
+      sourceBookingId: b.id,
+      hours,
+      value: b.totalAmount,
+      remainingHours: hours,
+      remainingValue: b.totalAmount,
+      expiresAt: rules.ticketValidDays > 0 ? new Date(now.getTime() + rules.ticketValidDays * 86_400_000) : null,
+    },
+  })
+}
+
+/** Retry on the (rare) ticket code collision. */
+async function withNewCode<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn()
+    } catch (err) {
+      if ((err as { code?: string }).code === 'P2002' && attempt < 3) continue
+      throw err
+    }
+  }
+}
+
 /** Turn a paid booking into a ticket. The courts become free for others immediately. */
 export async function convertToTicket(bookingId: string, userId: string) {
   const now = new Date()
   const rules = await getRules()
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const ticket = await prisma.$transaction(async (tx) => {
-        const b = await tx.booking.findUnique({ where: { id: bookingId }, include: { items: { where: { active: true } } } })
-        if (!b || b.userId !== userId) throw new ApiError(404, 'NOT_FOUND')
-        const why = ticketBlocked(b, b.items, rules, now)
-        if (why) throw new ApiError(409, 'TICKET_NOT_ALLOWED', undefined, { reason: why })
-        // A change of this booking is waiting for payment: finish or release that first.
-        if (await tx.booking.count({ where: { replacesId: b.id, status: 'held' } })) throw new ApiError(409, 'TICKET_NOT_ALLOWED', undefined, { reason: 'changing' })
-        const moved = await tx.booking.updateMany({ where: { id: b.id, status: 'confirmed' }, data: { status: 'ticket' } })
-        if (!moved.count) throw new ApiError(409, 'INVALID_STATE')
-        await tx.bookingItem.updateMany({ where: { bookingId: b.id }, data: { active: false } })
-        const hours = bookingHours(b.items)
-        return tx.ticket.create({
-          data: {
-            code: newCode(),
-            ownerId: userId,
-            sourceBookingId: b.id,
-            hours,
-            value: b.totalAmount,
-            remainingHours: hours,
-            remainingValue: b.totalAmount,
-            expiresAt: rules.ticketValidDays > 0 ? new Date(now.getTime() + rules.ticketValidDays * 86_400_000) : null,
-          },
-        })
-      })
-      await audit({ actorId: userId, action: 'ticket.created', entity: 'Ticket', entityId: ticket.id, after: { code: ticket.code, bookingId, hours: ticket.hours, value: ticket.value } })
-      return ticket
-    } catch (err) {
-      if ((err as { code?: string }).code === 'P2002' && attempt < 3) continue // code collision
-      throw err
-    }
-  }
+  const ticket = await withNewCode(() =>
+    prisma.$transaction(async (tx) => {
+      const b = await tx.booking.findUnique({ where: { id: bookingId }, include: { items: { where: { active: true } } } })
+      if (!b || b.userId !== userId) throw new ApiError(404, 'NOT_FOUND')
+      const why = ticketBlocked(b, b.items, rules, now)
+      if (why) throw new ApiError(409, 'TICKET_NOT_ALLOWED', undefined, { reason: why })
+      return makeTicket(tx, b, userId, rules, now)
+    }),
+  )
+  await audit({ actorId: userId, action: 'ticket.created', entity: 'Ticket', entityId: ticket.id, after: { code: ticket.code, bookingId, hours: ticket.hours, value: ticket.value } })
+  return ticket
+}
+
+/** Can staff turn this booking into a ticket? Paid, still to come or playing, and for a member (a walk-in has no account to hold it). */
+export const staffMayTicket = (b: Pick<Booking, 'status' | 'userId' | 'paidAt' | 'amountDue'>) => b.status === 'confirmed' && !!b.userId && !isUnpaid(b)
+
+/**
+ * The club cannot give the courts (e.g. maintenance): the booking becomes a ticket worth
+ * what was paid, whatever the time and the ticket settings. The customer is told why.
+ */
+export async function ticketByStaff(bookingId: string, actor: Pick<User, 'id' | 'role'>, note: string, now = new Date()) {
+  if (!can(actor.role as Role, 'booking.manage')) throw new ApiError(403, 'FORBIDDEN')
+  const rules = await getRules()
+  const ticket = await withNewCode(() =>
+    prisma.$transaction(async (tx) => {
+      const b = await tx.booking.findUnique({ where: { id: bookingId }, include: { items: { where: { active: true } } } })
+      if (!b) throw new ApiError(404, 'NOT_FOUND')
+      if (!b.userId) throw new ApiError(409, 'TICKET_NOT_ALLOWED', undefined, { reason: 'walkin' })
+      if (isUnpaid(b)) throw new ApiError(409, 'TICKET_NOT_ALLOWED', undefined, { reason: 'unpaid' })
+      if (b.status !== 'confirmed') throw new ApiError(409, 'INVALID_STATE')
+      return makeTicket(tx, b, b.userId, rules, now, { cancelReason: 'staff_ticket', cancelNote: note, cancelledAt: now, cancelledById: actor.id })
+    }),
+  )
+  await queueBookingNotification(bookingId, 'booking.ticket')
+  return ticket
 }
 
 /** Use (or stop using) one of the customer's tickets for a held booking. */

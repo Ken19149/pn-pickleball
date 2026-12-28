@@ -51,11 +51,11 @@ export const DEFAULT_PAGES: Record<PageSlug, Record<Locale, PageContent>> = {
 - ชำระด้วย PromptPay การจองจะยืนยันเมื่อชำระเงินแล้ว และจะได้รับข้อความทาง LINE
 
 ## เปลี่ยนเวลา ยกเลิก และตั๋ว
-- การจองที่ชำระแล้วไม่สามารถยกเลิกหรือขอคืนเงินได้
+- การจองที่ชำระแล้วไม่สามารถยกเลิกหรือขอคืนเงินได้ ไม่ว่ากรณีใดๆ
 - เปลี่ยนวันหรือเวลาได้ถึง {changeHoursBefore} ชั่วโมงก่อนเริ่มเล่น ได้ {maxChanges} ครั้งต่อการจอง หากเวลาใหม่ราคาสูงกว่า ชำระส่วนต่าง หากถูกกว่า ไม่มีเงินคืน
 - เก็บชั่วโมงไว้เป็นตั๋วได้ถึง {ticketHoursBefore} ชั่วโมงก่อนเริ่มเล่น แล้วใช้จองเวลาอื่นภายหลัง หรือส่งให้เพื่อน
 - หากมาไม่ได้ ให้ผู้อื่นมาเล่นแทนได้
-- หากสโมสรต้องยกเลิก (เช่น ซ่อมคอร์ท) เราจะแจ้งและคืนเงินให้
+- หากสโมสรต้องปิดคอร์ท (เช่น ซ่อมบำรุง) การจองของคุณจะเปลี่ยนเป็นตั๋วเต็มมูลค่าที่ชำระไว้ ใช้จองเวลาอื่นภายหลังได้ และเราจะแจ้งให้ทราบทาง LINE
 
 ## ที่สโมสร
 - กรุณามาถึงก่อนเวลาเล็กน้อย และแสดงรหัสการจองที่เคาน์เตอร์
@@ -73,11 +73,11 @@ export const DEFAULT_PAGES: Record<PageSlug, Record<Locale, PageContent>> = {
 - Pay with PromptPay. The booking is confirmed once paid, and you get a LINE message.
 
 ## Changes, cancelling and tickets
-- Paid bookings cannot be cancelled or refunded.
+- Paid bookings cannot be cancelled or refunded, whatever the reason.
 - You can change the date or time until {changeHoursBefore} hours before you play, {maxChanges} times per booking. A dearer time costs the difference; a cheaper time gives no money back.
 - Until {ticketHoursBefore} hours before you play, you can keep the hours as a ticket and use them for another time later, or give them to a friend.
 - If you cannot come, someone else may play instead.
-- If the club has to cancel (for example for court repairs), we tell you and give your money back.
+- If the club has to close a court (for example for maintenance), your booking becomes a ticket worth everything you paid, to book another time later. We tell you on LINE.
 
 ## At the club
 - Please arrive a little early and show your booking code at the counter.
@@ -95,11 +95,11 @@ Questions? Contact us on LINE.`,
 - 使用 PromptPay 付款。付款后预订即确认，并会收到 LINE 消息。
 
 ## 更改、取消和球票
-- 已付款的预订不能取消或退款。
+- 已付款的预订无论任何原因都不能取消或退款。
 - 开始前 {changeHoursBefore} 小时内可更改日期或时间，每个预订最多 {maxChanges} 次。新时间更贵需补差价，更便宜不退差价。
 - 开始前 {ticketHoursBefore} 小时内，可将时数保留为球票，以后预订其他时间或转赠朋友。
 - 如果您不能来，可以让别人代替打球。
-- 如果俱乐部需要取消（例如维修场地），我们会通知您并退款。
+- 如果俱乐部需要关闭场地（例如维修），您的预订将转为价值等同于所付金额的球票，可以后预订其他时间。我们会通过 LINE 通知您。
 
 ## 在俱乐部
 - 请稍早到达，并在柜台出示预订编号。
@@ -193,10 +193,10 @@ You can see and correct your details, or ask for your account to be deleted, on 
       body: `การจองผ่านเว็บไซต์นี้ถือว่าคุณยอมรับข้อกำหนดต่อไปนี้
 
 - การจองจะสมบูรณ์เมื่อชำระเงินแล้ว ราคาที่แสดงเป็นเงินบาท
-- การเปลี่ยนเวลา ตั๋ว และการคืนเงินเป็นไปตาม[กติกาและข้อตกลง](/rules)
+- การจองที่ชำระแล้วไม่มีการคืนเงิน การเปลี่ยนเวลาและตั๋วเป็นไปตาม[กติกาและข้อตกลง](/rules)
 - กรุณาให้ข้อมูลที่ถูกต้อง โดยเฉพาะเบอร์โทรศัพท์ เพื่อให้เราติดต่อได้
 - ผู้เล่นรับผิดชอบความปลอดภัยของตนเองระหว่างเล่น และดูแลทรัพย์สินส่วนตัว
-- สโมสรอาจปิดคอร์ทเพื่อซ่อมบำรุงหรือเหตุจำเป็น หากกระทบการจองของคุณ เราจะแจ้งและคืนเงินให้
+- สโมสรอาจปิดคอร์ทเพื่อซ่อมบำรุงหรือเหตุจำเป็น หากกระทบการจองของคุณ การจองจะเปลี่ยนเป็นตั๋วเต็มมูลค่าเพื่อใช้ภายหลัง และเราจะแจ้งให้ทราบ
 - สโมสรอาจระงับบัญชีที่ใช้งานในทางที่ผิด
 
 ติดต่อเราทาง LINE หากมีคำถาม`,
@@ -206,10 +206,10 @@ You can see and correct your details, or ask for your account to be deleted, on 
       body: `By booking on this website you agree to these terms.
 
 - A booking is complete once it is paid. Prices are in Thai baht.
-- Changes, tickets and refunds follow the [rules & policies](/rules).
+- Paid bookings are not refunded. Changes and tickets follow the [rules & policies](/rules).
 - Please give correct details, especially your phone number, so we can reach you.
 - Players are responsible for their own safety while playing, and for their belongings.
-- The club may close courts for maintenance or when necessary. If this affects your booking, we tell you and give your money back.
+- The club may close courts for maintenance or when necessary. If this affects your booking, it becomes a ticket worth everything you paid, to use later, and we tell you.
 - The club may suspend accounts that are misused.
 
 Questions? Contact us on LINE.`,
@@ -219,10 +219,10 @@ Questions? Contact us on LINE.`,
       body: `在本网站预订即表示您同意以下条款。
 
 - 付款后预订才算完成。价格以泰铢计。
-- 更改、球票和退款按照[规则与条款](/rules)执行。
+- 已付款的预订不予退款。更改和球票按照[规则与条款](/rules)执行。
 - 请提供正确信息，尤其是电话号码，以便我们联系您。
 - 球员需自行负责打球时的安全和个人物品。
-- 俱乐部可能因维修或必要情况关闭场地。如影响您的预订，我们会通知并退款。
+- 俱乐部可能因维修或必要情况关闭场地。如影响您的预订，预订将转为等值球票供以后使用，我们会通知您。
 - 俱乐部可暂停被滥用的账户。
 
 有问题请通过 LINE 联系我们。`,

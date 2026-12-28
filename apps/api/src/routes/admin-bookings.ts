@@ -22,6 +22,7 @@ import { bookingDto, bookingInclude, expireHolds } from '../lib/booking.ts'
 import { ApiError, readBody } from '../lib/errors.ts'
 import { cancelByStaff, chainOf, moneyOf, notifyRefund, refundBooking, staffMayCancel, ticketBack } from '../lib/refunds.ts'
 import { requestInfo } from '../lib/request-info.ts'
+import { staffMayTicket, ticketByStaff } from '../lib/tickets.ts'
 import { currentUser, requirePermission, requireUser, type AppEnv } from '../middleware.ts'
 
 const PAGE = 50
@@ -159,6 +160,7 @@ async function detail(id: string): Promise<AdminBookingDetail> {
     refundableOnline: refundableStatus ? m.refundableOnline : 0,
     onlineNeedsEmail: !!b.user && isPlaceholderEmail(b.user.email),
     canCancel: staffMayCancel(b),
+    canTicket: staffMayTicket(b),
     canRefund: refundableStatus && m.refundable > 0,
     ticketHoursBack: back?.hours ?? 0,
   }
@@ -214,6 +216,23 @@ export const adminBookingRoutes = new Hono<AppEnv>()
       return c.json({ ...out, refundError: code })
     }
     return c.json(out)
+  })
+
+  /** The club cannot give the courts (e.g. maintenance): the booking becomes a ticket. */
+  .post('/bookings/:id/ticket', async (c) => {
+    const actor = currentUser(c)
+    const { note } = await readBody(c, z.object({ note: z.string().trim().min(1).max(500) }))
+    const ticket = await ticketByStaff(c.req.param('id'), actor, note)
+    await audit({
+      actorId: actor.id,
+      action: 'booking.ticket_by_staff',
+      entity: 'Booking',
+      entityId: c.req.param('id'),
+      before: { status: 'confirmed' },
+      after: { note, ticket: ticket.code, hours: ticket.hours, value: ticket.value },
+      ip: requestInfo(c.req.raw.headers).ip,
+    })
+    return c.json(await detail(c.req.param('id')))
   })
 
   .post('/bookings/:id/refund', async (c) => {
