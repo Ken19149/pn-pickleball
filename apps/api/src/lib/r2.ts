@@ -15,6 +15,9 @@ export class R2Error extends Error {
   }
 }
 
+/** R2 refused because a bucket lock rule still protects the object (deleting it can wait). */
+export const isLocked = (err: unknown) => err instanceof R2Error && err.code.startsWith('ObjectLocked')
+
 /** null when R2 is not set up (any of the four settings missing). */
 export async function r2Config(): Promise<R2Config | null> {
   const [accountId, bucket, accessKeyId, secretAccessKey] = await Promise.all([

@@ -235,7 +235,9 @@ VM is **not** deleted in R2. Staff area → Backups shows which backups are in R
 System status warns when copies are not set up or fail. The copies are not encrypted by
 us (R2 encrypts at rest); the bucket is private and the token reaches only that bucket.
 Optional: R2 → bucket → Settings → **Bucket lock rules** (e.g. 30 days) so that not even
-a stolen token can delete recent backups.
+a stolen token can delete recent backups. The system expects this: *Test connection*
+then says the lock keeps its test file (removed once the lock ends), and old backups the
+retention would drop stay in R2 until their lock ends, then go on the next hourly run.
 
 **Starting again on a new server** (the old one is gone):
 

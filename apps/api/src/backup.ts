@@ -17,7 +17,7 @@ import {
 import { env } from './env.ts'
 import { ApiError } from './lib/errors.ts'
 import { beat } from './lib/heartbeat.ts'
-import { r2Config, r2Delete, r2Get, r2List, r2Put, type R2Config } from './lib/r2.ts'
+import { isLocked, r2Config, r2Delete, r2Get, r2List, r2Put, type R2Config } from './lib/r2.ts'
 
 const run = promisify(execFile)
 
@@ -179,12 +179,29 @@ export async function syncOffsite(now = new Date()): Promise<OffsiteSyncResult |
   const removed: string[] = []
   for (const name of remote.keys()) {
     if (name.startsWith(`${env.PNPB_ENV}-scheduled-`) && !keep.has(name)) {
-      await r2Delete(cfg, remoteKey(name))
-      removed.push(name)
-      console.log(`backup: removed old ${name} from R2`)
+      // A bucket lock rule (docs/SETUP.md) keeps recent objects: try again on a later run.
+      if (await deleteUnlessLocked(cfg, remoteKey(name))) {
+        removed.push(name)
+        console.log(`backup: removed old ${name} from R2`)
+      }
     }
   }
+  // Files left by "Test connection" while a bucket lock kept them
+  for (const o of await r2List(cfg, `${env.PNPB_ENV}/${TEST_FILE}`)) await deleteUnlessLocked(cfg, o.key)
   return { copied, removed }
+}
+
+const TEST_FILE = 'connection-test-'
+
+/** false when a bucket lock rule still protects the object */
+async function deleteUnlessLocked(cfg: R2Config, key: string) {
+  try {
+    await r2Delete(cfg, key)
+    return true
+  } catch (err) {
+    if (isLocked(err)) return false
+    throw err
+  }
 }
 
 /** "Copy off-site now" on the Backups page: not while a backup or restore runs in this process. */
@@ -230,14 +247,20 @@ export const fetchFromOffsite = (name: string) =>
 export async function testOffsite(): Promise<{ ok: boolean; message: string }> {
   const cfg = await r2Config()
   if (!cfg) return { ok: false, message: 'Account ID, bucket, Access Key ID and Secret Access Key are all needed' }
-  const key = `${env.PNPB_ENV}/connection-test-${Date.now()}.txt`
+  const key = `${env.PNPB_ENV}/${TEST_FILE}${Date.now()}.txt`
   try {
     await r2Put(cfg, key, Buffer.from('PN Pickleball connection test — safe to delete\n'))
     const found = (await r2List(cfg, `${env.PNPB_ENV}/`)).some((o) => o.key === key)
-    await r2Delete(cfg, key)
+    const deleted = await deleteUnlessLocked(cfg, key)
     if (!found) return { ok: false, message: 'The test file was written but could not be listed: give the token Object Read & Write' }
     const n = (await remoteBackups(cfg)).size
-    return { ok: true, message: `R2 accepted the keys: wrote, listed and deleted a test file in ${cfg.bucket}/${env.PNPB_ENV}/ · ${n} backup(s) there now` }
+    const where = `${cfg.bucket}/${env.PNPB_ENV}/`
+    return {
+      ok: true,
+      message: deleted
+        ? `R2 accepted the keys: wrote, listed and deleted a test file in ${where} · ${n} backup(s) there now`
+        : `R2 accepted the keys: wrote and listed a test file in ${where}. The bucket lock keeps it for now; it is removed once the lock ends · ${n} backup(s) there now`,
+    }
   } catch (err) {
     return { ok: false, message: errText(err) }
   }
